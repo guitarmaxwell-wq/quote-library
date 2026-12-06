@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../lib/query';
+import type { Book, Quote } from '../lib/types';
+import { locationLabel } from './QuoteCard';
+
+interface Props {
+  quote: Quote;
+  book: Book | undefined;
+  onSave: (id: string, patch: Partial<Quote>) => void;
+  onFilter: (f: Filters) => void;
+}
+
+export function QuoteDetail({ quote: q, book, onSave, onFilter }: Props) {
+  const initialSubjects = q.subjects.map(displayTag).join(', ');
+  const [title, setTitle] = useState(q.title ?? '');
+  const [subjects, setSubjects] = useState(initialSubjects);
+  const [note, setNote] = useState(q.personalNote ?? '');
+  const [saved, setSaved] = useState(false);
+
+  const titleChanged = title.trim() !== (q.title ?? '');
+  const subjectsChanged = subjects !== initialSubjects;
+  const noteChanged = note.trim() !== (q.personalNote ?? '');
+  const dirty = titleChanged || subjectsChanged || noteChanged;
+
+  const save = () => {
+    const patch: Partial<Quote> = {};
+    if (titleChanged) Object.assign(patch, { title: title.trim() || null, titleEdited: true });
+    if (subjectsChanged) Object.assign(patch, { subjects: parseSubjectsInput(subjects), subjectsEdited: true });
+    if (noteChanged) patch.personalNote = note.trim() || null;
+    onSave(q.id, patch);
+    setSaved(true);
+  };
+
+  const date = q.highlightedAt
+    ? new Date(q.highlightedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+    : null;
+
+  return (
+    <div className="detail">
+      <div className="detail-top">
+        <button className="link back" onClick={() => history.back()}>‹ Back</button>
+        <button
+          className={q.favorite ? 'fav-toggle on' : 'fav-toggle'}
+          aria-pressed={q.favorite}
+          onClick={() => onSave(q.id, { favorite: !q.favorite })}
+        >
+          {q.favorite ? '★ Favorite' : '☆ Favorite'}
+        </button>
+      </div>
+
+      <label className="field">
+        <span>Title</span>
+        <input className="title-input" value={title} placeholder="Untitled" onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
+      </label>
+
+      <blockquote className="q-text large">{q.text}</blockquote>
+
+      <p className="meta">
+        <button className="link" onClick={() => onFilter({ bookId: q.bookId })}>{book?.title ?? 'Unknown book'}</button>
+        {' · '}
+        <button className="link" onClick={() => onFilter({ author: book?.author ?? '' })}>{authorLabel(book?.author ?? null)}</button>
+        <br />
+        <span className="loc">{[locationLabel(q), date].filter(Boolean).join(' · ')}</span>
+      </p>
+
+      <label className="field">
+        <span>Subjects <small>(comma-separated)</small></span>
+        <input value={subjects} placeholder="free will, suffering" onChange={(e) => { setSubjects(e.target.value); setSaved(false); }} />
+      </label>
+      {q.subjects.length > 0 && (
+        <div className="chips">
+          {q.subjects.map((s) => (
+            <button key={s} className="chip" onClick={() => onFilter({ subject: s })}>{displayTag(s)}</button>
+          ))}
+        </div>
+      )}
+
+      <label className="field">
+        <span>Personal note</span>
+        <textarea rows={5} value={note} placeholder="Your reflection…" onChange={(e) => { setNote(e.target.value); setSaved(false); }} />
+      </label>
+
+      <button className="button" disabled={!dirty} onClick={save}>
+        {saved && !dirty ? 'Saved' : 'Save'}
+      </button>
+
+      {q.kindleNoteRaw && (
+        <p className="raw-note">
+          Kindle note: <span>{q.kindleNoteRaw}</span>
+        </p>
+      )}
+    </div>
+  );
+}

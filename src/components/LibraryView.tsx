@@ -1,0 +1,134 @@
+import { useMemo } from 'react';
+import { authorLabel, countBy, displayTag, filterQuotes, SORT_LABELS, type Filters, type SortKey } from '../lib/query';
+import type { Book, Library } from '../lib/types';
+import { QuoteCard } from './QuoteCard';
+
+interface Props {
+  lib: Library;
+  booksById: Map<string, Book>;
+  query: string;
+  setQuery: (q: string) => void;
+  filters: Filters;
+  setFilters: (f: Filters) => void;
+  sort: SortKey;
+  setSort: (s: SortKey) => void;
+  onOpen: (id: string) => void;
+  onFilter: (f: Filters) => void;
+}
+
+export function LibraryView({ lib, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter }: Props) {
+  const results = useMemo(
+    () => filterQuotes(lib.quotes, booksById, query, filters, sort),
+    [lib.quotes, booksById, query, filters, sort],
+  );
+
+  const authors = useMemo(() => [...new Set(lib.books.map((b) => b.author ?? ''))].sort(), [lib.books]);
+  const books = useMemo(
+    () =>
+      lib.books
+        .filter((b) => filters.author === undefined || (b.author ?? '') === filters.author)
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [lib.books, filters.author],
+  );
+  const subjects = useMemo(
+    () => [...countBy(lib.quotes, (q) => q.subjects).keys()].sort(),
+    [lib.quotes],
+  );
+
+  const clear = (k: keyof Filters) => {
+    const next = { ...filters };
+    delete next[k];
+    setFilters(next);
+  };
+
+  if (!lib.quotes.length) {
+    return (
+      <div className="empty">
+        <h1 className="brand">Quote Library</h1>
+        <p>No quotes yet.</p>
+        <a className="button" href="#/import">Import My Clippings.txt</a>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <header className="search-bar">
+        <input
+          type="search"
+          placeholder="Search quotes, books, authors, #subjects"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search"
+        />
+        <div className="filters">
+          <FilterSelect
+            label="Author"
+            value={filters.author}
+            options={authors.map((a) => [a, authorLabel(a || null)])}
+            onChange={(v) => (v === undefined ? clear('author') : setFilters({ ...filters, author: v, bookId: undefined }))}
+          />
+          <FilterSelect
+            label="Book"
+            value={filters.bookId}
+            options={books.map((b) => [b.id, b.title])}
+            onChange={(v) => (v === undefined ? clear('bookId') : setFilters({ ...filters, bookId: v }))}
+          />
+          <FilterSelect
+            label="Subject"
+            value={filters.subject}
+            options={subjects.map((s) => [s, displayTag(s)])}
+            onChange={(v) => (v === undefined ? clear('subject') : setFilters({ ...filters, subject: v }))}
+          />
+        </div>
+        <div className="result-row">
+          <span>
+            {results.length} {results.length === 1 ? 'quote' : 'quotes'}
+          </span>
+          <label className="sort">
+            <span className="sr-only">Sort</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+                <option key={k} value={k}>{SORT_LABELS[k]}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <div className="list">
+        {results.map((q) => (
+          <QuoteCard key={q.id} quote={q} book={booksById.get(q.bookId)} onOpen={onOpen} onFilter={onFilter} />
+        ))}
+        {!results.length && <p className="empty">Nothing matches.</p>}
+      </div>
+    </>
+  );
+}
+
+/** A chip that is a native <select> — thumb-friendly on phones. */
+function FilterSelect(props: {
+  label: string;
+  value: string | undefined;
+  options: [string, string][];
+  onChange: (v: string | undefined) => void;
+}) {
+  const active = props.value !== undefined;
+  const current = props.options.find(([v]) => v === props.value)?.[1];
+  return (
+    <label className={active ? 'filter active' : 'filter'}>
+      <span className="filter-text">{active ? current ?? props.label : props.label}</span>
+      <span aria-hidden className="filter-icon">{active ? '×' : '▾'}</span>
+      <select
+        aria-label={`Filter by ${props.label}`}
+        value={props.value ?? '__all'}
+        onChange={(e) => props.onChange(e.target.value === '__all' ? undefined : e.target.value)}
+      >
+        <option value="__all">All {props.label.toLowerCase()}s</option>
+        {props.options.map(([v, l]) => (
+          <option key={v} value={v}>{l}</option>
+        ))}
+      </select>
+    </label>
+  );
+}

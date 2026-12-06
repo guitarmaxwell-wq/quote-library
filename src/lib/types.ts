@@ -1,0 +1,77 @@
+// ---- Parser output (pure data from My Clippings.txt) ----
+
+export interface ParsedBook {
+  /** Stable key: title + author. Used to match books across imports. */
+  key: string;
+  title: string;
+  /** Normalized "First Last" (several authors joined with ", "); null if missing. */
+  author: string | null;
+}
+
+export interface ParsedQuote {
+  bookKey: string;
+  text: string;
+  title: string | null;
+  subjects: string[];
+  page: string | null;
+  locationStart: number | null;
+  locationEnd: number | null;
+  /** ISO timestamp, or null if the Kindle date couldn't be parsed. */
+  highlightedAt: string | null;
+  kindleNoteRaw: string | null;
+  /** True for a note that matched no highlight (kept as a standalone quote). */
+  orphan: boolean;
+}
+
+export interface SkippedCounts {
+  bookmarks: number;
+  clippingLimit: number;
+  /** Older versions of edited highlights, and older versions of edited notes. */
+  duplicates: number;
+  /** Highlights or notes with no text. */
+  empty: number;
+  /** Entries we couldn't make sense of. */
+  malformed: number;
+}
+
+export interface ParseResult {
+  books: ParsedBook[];
+  /** All quotes to import, including orphan notes. */
+  quotes: ParsedQuote[];
+  skipped: SkippedCounts;
+  /** Subset of `quotes` that are orphan notes, for the import preview. */
+  orphanNotes: ParsedQuote[];
+}
+
+// ---- Stored library (mirrors the planned Supabase schema, camelCased) ----
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string | null;
+  createdAt: string;
+}
+
+export interface Quote {
+  id: string;
+  bookId: string;
+  text: string;
+  title: string | null;
+  subjects: string[];
+  page: string | null;
+  locationStart: number | null;
+  locationEnd: number | null;
+  highlightedAt: string | null;
+  kindleNoteRaw: string | null;
+  titleEdited: boolean;
+  subjectsEdited: boolean;
+  favorite: boolean;
+  personalNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Library {
+  books: Book[];
+  quotes: Quote[];
+}
