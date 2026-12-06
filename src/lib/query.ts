@@ -58,8 +58,11 @@ export function filterQuotes(
   const cmp: Record<SortKey, (a: Quote, b: Quote) => number> = {
     newest: (a, b) => dateValue(b.highlightedAt) - dateValue(a.highlightedAt),
     oldest: (a, b) => dateValue(a.highlightedAt) - dateValue(b.highlightedAt),
+    // Locations only make sense within one edition, so a combined book lists edition by edition.
     book: (a, b) =>
-      (booksById.get(a.bookId)?.title ?? '').localeCompare(booksById.get(b.bookId)?.title ?? '') || loc(a) - loc(b),
+      (booksById.get(a.bookId)?.title ?? '').localeCompare(booksById.get(b.bookId)?.title ?? '') ||
+      a.sourceKey.localeCompare(b.sourceKey) ||
+      loc(a) - loc(b),
     title: (a, b) => {
       if (!a.title !== !b.title) return a.title ? -1 : 1; // untitled last
       return (a.title ?? '').localeCompare(b.title ?? '');

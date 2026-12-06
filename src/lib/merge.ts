@@ -1,4 +1,3 @@
-import { bookKey } from './parser';
 import { dateValue, sameHighlight } from './similarity';
 import type { Book, Library, ParseResult, ParsedQuote, Quote } from './types';
 
@@ -60,22 +59,31 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
   const now = opts.now ?? new Date().toISOString();
   const newId = opts.newId ?? (() => crypto.randomUUID());
 
+  // A Kindle title line maps to whichever book it was combined into (or its own book).
   const bookIdByKey = new Map<string, string>();
-  for (const b of existing.books) bookIdByKey.set(bookKey(b.title, b.author), b.id);
+  for (const b of existing.books) for (const k of b.sourceKeys) bookIdByKey.set(k, b.id);
 
   const newBooks: Book[] = [];
   for (const pb of parsed.books) {
     if (bookIdByKey.has(pb.key)) continue;
-    const b: Book = { id: newId(), title: pb.title, author: pb.author, createdAt: now };
+    const b: Book = {
+      id: newId(),
+      title: pb.title,
+      author: pb.author,
+      createdAt: now,
+      hidden: false,
+      sourceKeys: [pb.key],
+    };
     newBooks.push(b);
     bookIdByKey.set(pb.key, b.id);
   }
 
-  const quotesByBook = new Map<string, Quote[]>();
+  // Match within the same Kindle edition: locations differ between editions.
+  const quotesBySource = new Map<string, Quote[]>();
   for (const q of existing.quotes) {
-    const list = quotesByBook.get(q.bookId) ?? [];
+    const list = quotesBySource.get(q.sourceKey) ?? [];
     list.push(q);
-    quotesByBook.set(q.bookId, list);
+    quotesBySource.set(q.sourceKey, list);
   }
 
   const used = new Set<string>();
@@ -85,12 +93,13 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
 
   for (const p of parsed.quotes) {
     const bookId = bookIdByKey.get(p.bookKey)!;
-    const candidates = (quotesByBook.get(bookId) ?? []).filter((q) => !used.has(q.id) && sameHighlight(q, p));
+    const candidates = (quotesBySource.get(p.bookKey) ?? []).filter((q) => !used.has(q.id) && sameHighlight(q, p));
 
     if (!candidates.length) {
       inserts.push({
         id: newId(),
         bookId,
+        sourceKey: p.bookKey,
         text: p.text,
         title: p.title,
         subjects: p.subjects,
@@ -119,10 +128,11 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
   return { newBooks, inserts, updates, unchanged };
 }
 
-export function applyMerge(lib: Library, m: MergeResult): Library {
+/** `hideBookIds`: new books unticked in the import preview. */
+export function applyMerge(lib: Library, m: MergeResult, hideBookIds: ReadonlySet<string> = new Set()): Library {
   const changesById = new Map(m.updates.map((u) => [u.id, u.changes]));
   return {
-    books: [...lib.books, ...m.newBooks],
+    books: [...lib.books, ...m.newBooks.map((b) => (hideBookIds.has(b.id) ? { ...b, hidden: true } : b))],
     quotes: [
       ...lib.quotes.map((q) => (changesById.has(q.id) ? { ...q, ...changesById.get(q.id) } : q)),
       ...m.inserts,

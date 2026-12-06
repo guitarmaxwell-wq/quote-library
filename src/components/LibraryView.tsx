@@ -4,7 +4,10 @@ import type { Book, Library } from '../lib/types';
 import { QuoteCard } from './QuoteCard';
 
 interface Props {
+  /** Visible books and quotes only. */
   lib: Library;
+  /** Including hidden books, to tell "empty" apart from "everything hidden". */
+  totalQuotes: number;
   booksById: Map<string, Book>;
   query: string;
   setQuery: (q: string) => void;
@@ -14,9 +17,11 @@ interface Props {
   setSort: (s: SortKey) => void;
   onOpen: (id: string) => void;
   onFilter: (f: Filters) => void;
+  untitledCount: number;
+  onTitleUntitled: () => void;
 }
 
-export function LibraryView({ lib, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter }: Props) {
+export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter, untitledCount, onTitleUntitled }: Props) {
   const results = useMemo(
     () => filterQuotes(lib.quotes, booksById, query, filters, sort),
     [lib.quotes, booksById, query, filters, sort],
@@ -40,6 +45,16 @@ export function LibraryView({ lib, booksById, query, setQuery, filters, setFilte
     delete next[k];
     setFilters(next);
   };
+
+  if (!lib.quotes.length && totalQuotes > 0) {
+    return (
+      <div className="empty">
+        <h1 className="brand">Quote Library</h1>
+        <p>All your books are hidden.</p>
+        <a className="button" href="#/books">Choose books to show</a>
+      </div>
+    );
+  }
 
   if (!lib.quotes.length) {
     return (
@@ -95,6 +110,15 @@ export function LibraryView({ lib, booksById, query, setQuery, filters, setFilte
           </label>
         </div>
       </header>
+
+      {untitledCount > 0 && (
+        <button className="untitled-banner" onClick={onTitleUntitled}>
+          <span>
+            {untitledCount} untitled {untitledCount === 1 ? 'quote' : 'quotes'}
+          </span>
+          <span>Title them ›</span>
+        </button>
+      )}
 
       <div className="list">
         {results.map((q) => (

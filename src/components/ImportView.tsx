@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { mergeImport, type MergeResult } from '../lib/merge';
 import { parseClippings } from '../lib/parser';
 import { authorLabel } from '../lib/query';
-import { navigate } from '../lib/router';
 import type { Library, ParseResult } from '../lib/types';
 
 interface Props {
   lib: Library;
-  onCommit: (m: MergeResult) => void;
+  onCommit: (m: MergeResult, hideBookIds: ReadonlySet<string>) => void;
   onReset: () => void;
 }
 
@@ -32,11 +31,10 @@ export function ImportView({ lib, onCommit, onReset }: Props) {
     }
   };
 
-  const confirm = () => {
+  const confirm = (hideBookIds: ReadonlySet<string>) => {
     if (!preview) return;
-    onCommit(preview.merge);
+    onCommit(preview.merge, hideBookIds); // App takes it from here (titling, then library)
     setPreview(null);
-    navigate('/');
   };
 
   return (
@@ -53,7 +51,15 @@ export function ImportView({ lib, onCommit, onReset }: Props) {
       </label>
       {error && <p className="error">{error}</p>}
 
-      {preview && <PreviewPanel p={preview} onConfirm={confirm} onCancel={() => setPreview(null)} />}
+      {preview && (
+        <PreviewPanel
+          key={preview.fileName + preview.merge.inserts.length}
+          p={preview}
+          lib={lib}
+          onConfirm={confirm}
+          onCancel={() => setPreview(null)}
+        />
+      )}
 
       <details className="danger">
         <summary>Local data</summary>
@@ -73,11 +79,33 @@ export function ImportView({ lib, onCommit, onReset }: Props) {
   );
 }
 
-function PreviewPanel({ p, onConfirm, onCancel }: { p: Preview; onConfirm: () => void; onCancel: () => void }) {
+function PreviewPanel({
+  p,
+  lib,
+  onConfirm,
+  onCancel,
+}: {
+  p: Preview;
+  lib: Library;
+  onConfirm: (hideBookIds: ReadonlySet<string>) => void;
+  onCancel: () => void;
+}) {
   const { merge, parsed } = p;
+  const [hide, setHide] = useState<Set<string>>(new Set());
   const s = parsed.skipped;
   const skippedTotal = s.bookmarks + s.clippingLimit + s.duplicates + s.empty + s.malformed;
   const nothing = !merge.inserts.length && !merge.updates.length;
+
+  const hiddenBookIds = new Set([...lib.books.filter((b) => b.hidden).map((b) => b.id), ...hide]);
+  const intoHidden = merge.inserts.filter((q) => hiddenBookIds.has(q.bookId)).length;
+  const quotesPerNewBook = (id: string) => merge.inserts.filter((q) => q.bookId === id).length;
+  const toggle = (id: string, show: boolean) =>
+    setHide((prev) => {
+      const next = new Set(prev);
+      if (show) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   return (
     <section className="preview">
@@ -97,13 +125,25 @@ function PreviewPanel({ p, onConfirm, onCancel }: { p: Preview; onConfirm: () =>
           {s.malformed ? ` · ${s.malformed} unreadable` : ''}
         </p>
       )}
+      {intoHidden > 0 && (
+        <p className="muted small">
+          {intoHidden} of the new quotes are in hidden books. They'll be saved but won't appear in your library.
+        </p>
+      )}
       {merge.newBooks.length > 0 && (
         <>
           <h3>New books</h3>
-          <ul className="plain">
+          <p className="muted small">Untick books you don't want in your library. You can change this later.</p>
+          <ul className="checklist">
             {merge.newBooks.map((b) => (
               <li key={b.id}>
-                <em>{b.title}</em> — {authorLabel(b.author)}
+                <label>
+                  <input type="checkbox" checked={!hide.has(b.id)} onChange={(e) => toggle(b.id, e.target.checked)} />
+                  <span className={hide.has(b.id) ? 'is-hidden' : ''}>
+                    <em>{b.title}</em> — {authorLabel(b.author)}{' '}
+                    <span className="muted small">({quotesPerNewBook(b.id)})</span>
+                  </span>
+                </label>
               </li>
             ))}
           </ul>
@@ -123,7 +163,7 @@ function PreviewPanel({ p, onConfirm, onCancel }: { p: Preview; onConfirm: () =>
         </>
       )}
       <div className="actions">
-        <button className="button" onClick={onConfirm} disabled={nothing}>
+        <button className="button" onClick={() => onConfirm(hide)} disabled={nothing}>
           {nothing ? 'Nothing to import' : 'Import'}
         </button>
         <button className="button secondary" onClick={onCancel}>Cancel</button>

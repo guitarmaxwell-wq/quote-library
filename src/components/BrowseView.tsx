@@ -3,12 +3,14 @@ import { authorLabel, countBy, displayTag, type Filters } from '../lib/query';
 import type { Library } from '../lib/types';
 
 interface Props {
+  /** Visible books and quotes only. */
   lib: Library;
+  hiddenCount: number;
   tab: string;
   onShow: (f: Filters) => void;
 }
 
-export function BrowseView({ lib, tab, onShow }: Props) {
+export function BrowseView({ lib, hiddenCount, tab, onShow }: Props) {
   const perBook = useMemo(() => countBy(lib.quotes, (q) => [q.bookId]), [lib.quotes]);
   const books = useMemo(() => [...lib.books].sort((a, b) => a.title.localeCompare(b.title)), [lib.books]);
 
@@ -42,6 +44,10 @@ export function BrowseView({ lib, tab, onShow }: Props) {
       )}
 
       {tab === 'subjects' && <Subjects lib={lib} onShow={onShow} />}
+
+      <a className="manage-link" href="#/books">
+        Manage books{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''} ›
+      </a>
     </div>
   );
 }

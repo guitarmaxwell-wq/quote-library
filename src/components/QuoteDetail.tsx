@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { sourceLabel } from '../lib/books';
 import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
 import { locationLabel } from './QuoteCard';
@@ -88,6 +89,9 @@ export function QuoteDetail({ quote: q, book, onSave, onFilter }: Props) {
         <p className="raw-note">
           Kindle note: <span>{q.kindleNoteRaw}</span>
         </p>
+      )}
+      {book && book.sourceKeys.length > 1 && (
+        <p className="raw-note">From the Kindle edition “{sourceLabel(q.sourceKey)}”</p>
       )}
     </div>
   );

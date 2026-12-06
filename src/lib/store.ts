@@ -1,19 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
+import { combineBooks } from './books';
 import { applyMerge, type MergeResult } from './merge';
-import type { Library, Quote } from './types';
+import { bookKey } from './parser';
+import type { Book, Library, Quote } from './types';
 
 // Temporary local persistence until Supabase (build step 4).
 const KEY = 'quote-library:v1';
 
+/** Bring data saved by older versions of the app up to the current shape. */
+function migrate(lib: Library): Library {
+  for (const b of lib.books as Partial<Book>[]) {
+    b.hidden ??= false;
+    b.sourceKeys ??= [bookKey(b.title!, b.author ?? null)];
+  }
+  const byId = new Map(lib.books.map((b) => [b.id, b]));
+  for (const q of lib.quotes as (Partial<Quote> & { page: unknown })[]) {
+    // Pages used to be stored as numbers; they're now labels like "14" or "xxvi".
+    if (typeof q.page === 'number') q.page = String(q.page);
+    q.sourceKey ??= byId.get(q.bookId!)?.sourceKeys[0] ?? '';
+  }
+  return lib;
+}
+
 function load(): Library {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const lib = JSON.parse(raw) as Library;
-      // Pages used to be stored as numbers; they're now labels like "14" or "xxvi".
-      for (const q of lib.quotes) if (typeof q.page === 'number') q.page = String(q.page);
-      return lib;
-    }
+    if (raw) return migrate(JSON.parse(raw) as Library);
   } catch {
     /* ignore */
   }
@@ -36,8 +48,17 @@ export function useLibrary() {
     setLib((l) => ({ ...l, quotes: l.quotes.map((q) => (q.id === id ? { ...q, ...patch, updatedAt } : q)) }));
   }, []);
 
-  const commitImport = useCallback((m: MergeResult) => setLib((l) => applyMerge(l, m)), []);
+  const updateBook = useCallback((id: string, patch: Partial<Pick<Book, 'title' | 'author' | 'hidden'>>) => {
+    setLib((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+  }, []);
+
+  const combine = useCallback((keepId: string, mergeId: string) => setLib((l) => combineBooks(l, keepId, mergeId)), []);
+
+  const commitImport = useCallback(
+    (m: MergeResult, hideBookIds: ReadonlySet<string>) => setLib((l) => applyMerge(l, m, hideBookIds)),
+    [],
+  );
   const reset = useCallback(() => setLib({ books: [], quotes: [] }), []);
 
-  return { lib, updateQuote, commitImport, reset };
+  return { lib, updateQuote, updateBook, combine, commitImport, reset };
 }

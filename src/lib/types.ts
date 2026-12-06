@@ -50,11 +50,23 @@ export interface Book {
   title: string;
   author: string | null;
   createdAt: string;
+  /** Hidden books stay in the database but are left out of the library, browse and search. */
+  hidden: boolean;
+  /**
+   * Kindle title lines (as book keys) that belong to this book. Usually one; several when
+   * different editions were combined into one book.
+   */
+  sourceKeys: string[];
 }
 
 export interface Quote {
   id: string;
   bookId: string;
+  /**
+   * The Kindle edition this quote came from (book key of its title line). Locations are only
+   * comparable within one edition, so imports match quotes by this, not by bookId.
+   */
+  sourceKey: string;
   text: string;
   title: string | null;
   subjects: string[];
