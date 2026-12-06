@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { authorLabel, countBy, displayTag, type Filters } from '../lib/query';
+import { authorLabel, countBy, type Filters } from '../lib/query';
 import type { Library } from '../lib/types';
 
 interface Props {
@@ -18,7 +18,7 @@ export function BrowseView({ lib, hiddenCount, tab, onShow }: Props) {
     <div className="browse">
       <h1 className="page-title">Browse</h1>
       <div className="segmented" role="tablist">
-        {['authors', 'books', 'subjects'].map((t) => (
+        {['authors', 'books'].map((t) => (
           <a key={t} href={`#/browse/${t}`} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''}>
             {t[0].toUpperCase() + t.slice(1)}
           </a>
@@ -42,8 +42,6 @@ export function BrowseView({ lib, hiddenCount, tab, onShow }: Props) {
           ))}
         </ul>
       )}
-
-      {tab === 'subjects' && <Subjects lib={lib} onShow={onShow} />}
 
       <a className="manage-link" href="#/books">
         Manage books{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''} ›
@@ -97,19 +95,3 @@ function Authors({ lib, perBook, onShow }: { lib: Library; perBook: Map<string, 
   );
 }
 
-function Subjects({ lib, onShow }: { lib: Library; onShow: (f: Filters) => void }) {
-  const counts = useMemo(
-    () => [...countBy(lib.quotes, (q) => q.subjects).entries()].sort(([a], [b]) => a.localeCompare(b)),
-    [lib.quotes],
-  );
-  if (!counts.length) return <p className="empty">No subjects yet. Add #tags to your Kindle notes.</p>;
-  return (
-    <div className="chips cloud">
-      {counts.map(([s, n]) => (
-        <button key={s} className="chip" onClick={() => onShow({ subject: s })}>
-          {displayTag(s)} <span className="count">{n}</span>
-        </button>
-      ))}
-    </div>
-  );
-}

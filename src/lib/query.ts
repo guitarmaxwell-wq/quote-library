@@ -2,11 +2,10 @@ import { pageSortValue } from './parser';
 import { dateValue } from './similarity';
 import type { Book, Quote } from './types';
 
-/** One of each, combinable. `author: ''` means "Unknown author". */
+/** Combinable. `author: ''` means "Unknown author". Subjects aren't filters; they feed search. */
 export interface Filters {
   author?: string;
   bookId?: string;
-  subject?: string;
 }
 
 export type SortKey = 'newest' | 'oldest' | 'book' | 'title';
@@ -46,12 +45,13 @@ export function filterQuotes(
     const book = booksById.get(q.bookId);
     if (filters.bookId && q.bookId !== filters.bookId) return false;
     if (filters.author !== undefined && (book?.author ?? '') !== filters.author) return false;
-    if (filters.subject && !q.subjects.includes(filters.subject)) return false;
     if (!tokens.length) return true;
+    const tags = [...q.subjects, ...(q.autoSubjects ?? [])];
     const hay = fold(
-      [q.text, q.title ?? '', book?.title ?? '', book?.author ?? '', q.subjects.join(' '), q.subjects.map(displayTag).join(' '), q.personalNote ?? ''].join(' '),
+      [q.text, q.title ?? '', book?.title ?? '', book?.author ?? '', tags.join(' '), tags.map(displayTag).join(' '), q.personalNote ?? ''].join(' '),
     );
-    return tokens.every((t) => hay.includes(t));
+    // "kings" also finds "king": try the singular of plural-looking words.
+    return tokens.every((t) => hay.includes(t) || (t.length > 3 && t.endsWith('s') && hay.includes(t.slice(0, -1))));
   });
 
   const loc = (q: Quote) => q.locationStart ?? pageSortValue(q.page);

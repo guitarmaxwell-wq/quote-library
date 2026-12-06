@@ -69,7 +69,14 @@ export interface Quote {
   sourceKey: string;
   text: string;
   title: string | null;
+  /** My own tags (from #tags in Kindle notes, or edited in the app). */
   subjects: string[];
+  /** Themes matched on the device, for search; null until tagged (or after the text changes). */
+  autoSubjects: string[] | null;
+  /** Meaning fingerprint of the text (int8, base64) for meaning-based search. */
+  embedding: string | null;
+  /** Which model/theme list produced autoSubjects and embedding; re-tag when it differs. */
+  tagVersion: string | null;
   page: string | null;
   locationStart: number | null;
   locationEnd: number | null;

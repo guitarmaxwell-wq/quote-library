@@ -21,3 +21,15 @@ npm run check-real   # summarize private/My Clippings.txt
 ```
 
 Your real `My Clippings.txt` goes in `private/` (git-ignored).
+
+## Themes and meaning search (free, on-device)
+
+A small AI model (all-MiniLM-L6-v2, about 23 MB, downloaded once from Hugging Face and then
+cached by the browser) runs inside the app. Quotes never leave the device.
+
+- After each import, every quote gets a "meaning fingerprint" (embedding) and is matched against
+  the theme list in `src/lib/embed/themes.ts`; the closest themes become its hidden subject tags.
+- Search also matches by meaning: searching "motherhood" finds a quote about maternal love.
+
+`npm run tune-themes` prints the themes chosen for the sample file and your private file, to
+tune the theme list or the matching thresholds.

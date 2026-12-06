@@ -1,4 +1,4 @@
-import { authorLabel, displayTag, type Filters } from '../lib/query';
+import { authorLabel, type Filters } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
 
 export function locationLabel(q: Quote): string {
@@ -34,15 +34,6 @@ export function QuoteCard({ quote: q, book, onOpen, onFilter }: Props) {
         </button>
         {locationLabel(q) && <span className="loc"> · {locationLabel(q)}</span>}
       </div>
-      {q.subjects.length > 0 && (
-        <div className="chips" onClick={(e) => e.stopPropagation()}>
-          {q.subjects.map((s) => (
-            <button key={s} className="chip" onClick={() => onFilter({ subject: s })}>
-              {displayTag(s)}
-            </button>
-          ))}
-        </div>
-      )}
     </article>
   );
 }

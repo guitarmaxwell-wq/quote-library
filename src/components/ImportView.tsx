@@ -8,6 +8,9 @@ interface Props {
   lib: Library;
   onCommit: (m: MergeResult, hideBookIds: ReadonlySet<string>) => void;
   onReset: () => void;
+  untaggedCount: number;
+  tagging: boolean;
+  onTag: () => void;
 }
 
 interface Preview {
@@ -16,7 +19,7 @@ interface Preview {
   merge: MergeResult;
 }
 
-export function ImportView({ lib, onCommit, onReset }: Props) {
+export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onTag }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,6 +62,15 @@ export function ImportView({ lib, onCommit, onReset }: Props) {
           onConfirm={confirm}
           onCancel={() => setPreview(null)}
         />
+      )}
+
+      {untaggedCount > 0 && !preview && (
+        <p className="muted small tag-note">
+          {untaggedCount} {untaggedCount === 1 ? 'quote has' : 'quotes have'} no themes yet.{' '}
+          <button className="link" disabled={tagging} onClick={onTag}>
+            {tagging ? 'Finding themes…' : 'Find themes now'}
+          </button>
+        </p>
       )}
 
       <details className="danger">

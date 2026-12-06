@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { authorLabel, displayTag, parseSubjectsInput } from '../lib/query';
+import { authorLabel } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
 import { locationLabel } from './QuoteCard';
 
@@ -13,21 +13,22 @@ interface Props {
   onDone: () => void;
 }
 
-/** Shows quotes one at a time so each can be given a title (and subjects) right after import. */
+/** Shows quotes one at a time so each can be given a title right after import. */
 export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props) {
   const [index, setIndex] = useState(0);
   const quotes = ids.map((id) => quotesById.get(id)).filter((x): x is Quote => !!x);
   const titled = quotes.filter((x) => x.title).length;
   const q = quotes[index];
   const [title, setTitle] = useState(q?.title ?? '');
-  const [subjects, setSubjects] = useState(q ? q.subjects.map(displayTag).join(', ') : '');
   const titleRef = useRef<HTMLInputElement>(null);
 
+  // Reset only when moving to another quote: background tagging updates the quote object
+  // while you type, and that must not wipe the title in progress.
   useEffect(() => {
     setTitle(q?.title ?? '');
-    setSubjects(q ? q.subjects.map(displayTag).join(', ') : '');
     titleRef.current?.focus();
-  }, [q]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q?.id]);
 
   if (!q) {
     return (
@@ -48,8 +49,6 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
     const patch: Partial<Quote> = {};
     const t = title.trim();
     if (t && t !== (q.title ?? '')) Object.assign(patch, { title: t, titleEdited: true });
-    if (subjects !== q.subjects.map(displayTag).join(', '))
-      Object.assign(patch, { subjects: parseSubjectsInput(subjects), subjectsEdited: true });
     if (Object.keys(patch).length) onSave(q.id, patch);
     next();
   };
@@ -90,10 +89,6 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
             onChange={(e) => setTitle(e.target.value)}
             enterKeyHint="next"
           />
-        </label>
-        <label className="field">
-          <span>Subjects <small>(optional, comma-separated)</small></span>
-          <input value={subjects} placeholder="free will, suffering" onChange={(e) => setSubjects(e.target.value)} />
         </label>
         <div className="actions">
           <button className="button" type="submit">{title.trim() ? 'Save & next' : 'Next'}</button>

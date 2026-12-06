@@ -35,7 +35,13 @@ function diff(q: Quote, p: ParsedQuote): Partial<Quote> {
 
   // The Kindle text/location only replaces ours if the incoming highlight is newer.
   if (dateValue(p.highlightedAt) > dateValue(q.highlightedAt)) {
-    if (p.text !== q.text) changes.text = p.text;
+    if (p.text !== q.text) {
+      changes.text = p.text;
+      // Re-tag the longer/edited passage.
+      changes.autoSubjects = null;
+      changes.embedding = null;
+      changes.tagVersion = null;
+    }
     if (p.page !== q.page) changes.page = p.page;
     if (p.locationStart !== q.locationStart) changes.locationStart = p.locationStart;
     if (p.locationEnd !== q.locationEnd) changes.locationEnd = p.locationEnd;
@@ -103,6 +109,9 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
         text: p.text,
         title: p.title,
         subjects: p.subjects,
+        autoSubjects: null,
+        embedding: null,
+        tagVersion: null,
         page: p.page,
         locationStart: p.locationStart,
         locationEnd: p.locationEnd,

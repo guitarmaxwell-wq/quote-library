@@ -18,6 +18,9 @@ function migrate(lib: Library): Library {
     // Pages used to be stored as numbers; they're now labels like "14" or "xxvi".
     if (typeof q.page === 'number') q.page = String(q.page);
     q.sourceKey ??= byId.get(q.bookId!)?.sourceKeys[0] ?? '';
+    if (q.autoSubjects === undefined) q.autoSubjects = null;
+    if (q.embedding === undefined) q.embedding = null;
+    if (q.tagVersion === undefined) q.tagVersion = null;
   }
   return lib;
 }
@@ -52,6 +55,21 @@ export function useLibrary() {
     setLib((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
   }, []);
 
+  /** Store on-device tagging results (themes + meaning fingerprint). */
+  const applyTagging = useCallback(
+    (results: { id: string; autoSubjects: string[]; embedding: string; tagVersion: string }[]) => {
+      const byId = new Map(results.map((r) => [r.id, r]));
+      setLib((l) => ({
+        ...l,
+        quotes: l.quotes.map((q) => {
+          const r = byId.get(q.id);
+          return r ? { ...q, autoSubjects: r.autoSubjects, embedding: r.embedding, tagVersion: r.tagVersion } : q;
+        }),
+      }));
+    },
+    [],
+  );
+
   const combine = useCallback((keepId: string, mergeId: string) => setLib((l) => combineBooks(l, keepId, mergeId)), []);
 
   const commitImport = useCallback(
@@ -60,5 +78,5 @@ export function useLibrary() {
   );
   const reset = useCallback(() => setLib({ books: [], quotes: [] }), []);
 
-  return { lib, updateQuote, updateBook, combine, commitImport, reset };
+  return { lib, updateQuote, updateBook, applyTagging, combine, commitImport, reset };
 }

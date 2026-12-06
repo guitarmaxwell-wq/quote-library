@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookDetail } from './components/BookDetail';
 import { BooksView } from './components/BooksView';
 import { BrowseView } from './components/BrowseView';
@@ -11,9 +11,11 @@ import type { MergeResult } from './lib/merge';
 import { useHashRoute, navigate } from './lib/router';
 import { filterQuotes, type Filters, type SortKey } from './lib/query';
 import { useLibrary } from './lib/store';
+import { autoTag, needsTagging } from './lib/embed/autoTag';
+import { embedTexts, onModelProgress } from './lib/embed/client';
 
 export default function App() {
-  const { lib, updateQuote, updateBook, combine, commitImport, reset } = useLibrary();
+  const { lib, updateQuote, updateBook, applyTagging, combine, commitImport, reset } = useLibrary();
   const route = useHashRoute();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>({});
@@ -37,9 +39,72 @@ export default function App() {
     navigate(ids.length ? '/title' : '/');
   };
 
-  /** After an import, go straight to titling the new untitled quotes in shown books. */
+  // ---- Auto-tagging (on-device model, free) ----
+  // Only quotes in shown books are tagged.
+  const untagged = useMemo(() => visible.quotes.filter(needsTagging), [visible.quotes]);
+  const [tagRun, setTagRun] = useState(0); // bump to start a run
+  const [tagStatus, setTagStatus] = useState<{
+    done: number;
+    total: number;
+    running: boolean;
+    error?: string;
+    /** Model download progress 0…1, while downloading. */
+    download?: number;
+  } | null>(null);
+  const tagging = useRef(false);
+
+  useEffect(
+    () => onModelProgress((f) => setTagStatus((s) => (s?.running ? { ...s, download: f < 1 ? f : undefined } : s))),
+    [],
+  );
+
+  useEffect(() => {
+    if (!tagRun || tagging.current || !untagged.length) return;
+    tagging.current = true;
+    const total = untagged.length;
+    setTagStatus({ done: 0, total, running: true });
+    autoTag(untagged, applyTagging, (done) => setTagStatus((s) => ({ ...s, done, total, running: true })))
+      .then(() => setTagStatus({ done: total, total, running: false }))
+      .catch((e: unknown) =>
+        setTagStatus((s) => ({ done: s?.done ?? 0, total, running: false, error: e instanceof Error ? e.message : String(e) })),
+      )
+      .finally(() => (tagging.current = false));
+    // Runs only when a run is requested, using the library as it is at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tagRun]);
+
+  // Let a "done" message fade after a few seconds.
+  useEffect(() => {
+    if (tagStatus && !tagStatus.running && !tagStatus.error) {
+      const t = setTimeout(() => setTagStatus(null), 4000);
+      return () => clearTimeout(t);
+    }
+  }, [tagStatus]);
+
+  // ---- Meaning-based search ----
+  // Only once some quotes have fingerprints, so a device that never tagged doesn't download the model.
+  const hasEmbeddings = useMemo(() => visible.quotes.some((q) => q.embedding), [visible.quotes]);
+  const [queryVector, setQueryVector] = useState<{ q: string; v: Float32Array } | null>(null);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3 || !hasEmbeddings) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      embedTexts([q])
+        .then(([v]) => !cancelled && setQueryVector({ q, v }))
+        .catch(() => {}); // word search still works
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [query, hasEmbeddings]);
+  const currentQueryVector = queryVector && queryVector.q === query.trim() ? queryVector.v : null;
+
+  /** After an import: tag new quotes in the background and go straight to titling them. */
   const onImport = (m: MergeResult, hideBookIds: ReadonlySet<string>) => {
     commitImport(m, hideBookIds);
+    setTagRun((n) => n + 1);
     const hidden = new Set([...lib.books.filter((b) => b.hidden).map((b) => b.id), ...hideBookIds]);
     startTitling(m.inserts.filter((q) => !q.title && !hidden.has(q.bookId)).map((q) => q.id));
   };
@@ -96,7 +161,16 @@ export default function App() {
       />
     );
   } else if (route === '/import') {
-    page = <ImportView lib={lib} onCommit={onImport} onReset={reset} />;
+    page = (
+      <ImportView
+        lib={lib}
+        onCommit={onImport}
+        onReset={reset}
+        untaggedCount={untagged.length}
+        tagging={!!tagStatus?.running}
+        onTag={() => setTagRun((n) => n + 1)}
+      />
+    );
   } else if (route.startsWith('/browse')) {
     page = <BrowseView lib={visible} hiddenCount={hiddenCount} tab={route.split('/')[2] ?? 'authors'} onShow={showOnly} />;
   } else {
@@ -115,6 +189,7 @@ export default function App() {
         onFilter={addFilter}
         untitledCount={untitled.length}
         onTitleUntitled={() => startTitling(untitled.map((q) => q.id))}
+        queryVector={currentQueryVector}
       />
     );
   }
@@ -128,6 +203,28 @@ export default function App() {
   return (
     <>
       <main className="page">{page}</main>
+      {tagStatus && (
+        <div className={tagStatus.error ? 'tag-status error' : 'tag-status'} role="status">
+          {tagStatus.running && tagStatus.download !== undefined && (
+            <span>Downloading the theme model (one time)… {Math.round(tagStatus.download * 100)}%</span>
+          )}
+          {tagStatus.running && tagStatus.download === undefined && (
+            <span>
+              Finding themes… {tagStatus.done} of {tagStatus.total}
+            </span>
+          )}
+          {!tagStatus.running && !tagStatus.error && <span>Found themes for {tagStatus.total} quotes</span>}
+          {tagStatus.error && (
+            <>
+              <span>Tagging stopped: {tagStatus.error}</span>
+              <span className="tag-status-actions">
+                <button className="link" onClick={() => setTagRun((n) => n + 1)}>Retry</button>
+                <button className="link" onClick={() => setTagStatus(null)}>Dismiss</button>
+              </span>
+            </>
+          )}
+        </div>
+      )}
       <nav className="tabbar" aria-label="Main">
         <a href="#/" className={tab === 'library' ? 'active' : ''}>Library</a>
         <a href="#/browse/authors" className={tab === 'browse' ? 'active' : ''}>Browse</a>

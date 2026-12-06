@@ -45,6 +45,16 @@ describe('mergeImport', () => {
     expect(b.lib.quotes[0]).toMatchObject({ id, text: 'Short, now longer', locationEnd: 15 });
   });
 
+  it('clears auto tags when the text changes, so the new text gets re-tagged', () => {
+    const v1 = entry('B (A)', '- Your Highlight | Location 10-12 | Added on Monday, January 5, 2026 9:00:00 AM', 'Short');
+    const v2 = entry('B (A)', '- Your Highlight | Location 10-15 | Added on Tuesday, January 6, 2026 9:00:00 AM', 'Short, now longer');
+    const a = importText(empty, v1);
+    expect(a.lib.quotes[0].autoSubjects).toBeNull(); // new quotes start untagged
+    const tagged: Library = { ...a.lib, quotes: [{ ...a.lib.quotes[0], autoSubjects: ['brevity'] }] };
+    expect(importText(tagged, v1).lib.quotes[0].autoSubjects).toEqual(['brevity']); // unchanged → kept
+    expect(importText(tagged, v1 + v2).lib.quotes[0].autoSubjects).toBeNull(); // extended → re-tag
+  });
+
   it('does not overwrite with an older version', () => {
     const newer = entry('B (A)', '- Your Highlight | Location 10-15 | Added on Tuesday, January 6, 2026 9:00:00 AM', 'Newer text');
     const older = entry('B (A)', '- Your Highlight | Location 10-12 | Added on Monday, January 5, 2026 9:00:00 AM', 'Older');

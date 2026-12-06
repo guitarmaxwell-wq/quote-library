@@ -18,6 +18,7 @@ export function QuoteDetail({ quote: q, book, onSave, onFilter }: Props) {
   const [note, setNote] = useState(q.personalNote ?? '');
   const [saved, setSaved] = useState(false);
 
+  const autoCount = q.autoSubjects?.length ?? 0;
   const titleChanged = title.trim() !== (q.title ?? '');
   const subjectsChanged = subjects !== initialSubjects;
   const noteChanged = note.trim() !== (q.personalNote ?? '');
@@ -65,21 +66,25 @@ export function QuoteDetail({ quote: q, book, onSave, onFilter }: Props) {
       </p>
 
       <label className="field">
-        <span>Subjects <small>(comma-separated)</small></span>
-        <input value={subjects} placeholder="free will, suffering" onChange={(e) => { setSubjects(e.target.value); setSaved(false); }} />
-      </label>
-      {q.subjects.length > 0 && (
-        <div className="chips">
-          {q.subjects.map((s) => (
-            <button key={s} className="chip" onClick={() => onFilter({ subject: s })}>{displayTag(s)}</button>
-          ))}
-        </div>
-      )}
-
-      <label className="field">
         <span>Personal note</span>
         <textarea rows={5} value={note} placeholder="Your reflection…" onChange={(e) => { setNote(e.target.value); setSaved(false); }} />
       </label>
+
+      <details className="subjects">
+        <summary>
+          Subjects <span className="count">{autoCount + q.subjects.length}</span>
+        </summary>
+        <p className="muted small">Used for search only.</p>
+        {q.autoSubjects === null ? (
+          <p className="muted small">Not tagged yet.</p>
+        ) : (
+          <p className="tag-list">{q.autoSubjects.map(displayTag).join(' · ') || 'No tags found.'}</p>
+        )}
+        <label className="field">
+          <span>Your own tags <small>(comma-separated)</small></span>
+          <input value={subjects} placeholder="free will, suffering" onChange={(e) => { setSubjects(e.target.value); setSaved(false); }} />
+        </label>
+      </details>
 
       <button className="button" disabled={!dirty} onClick={save}>
         {saved && !dirty ? 'Saved' : 'Save'}

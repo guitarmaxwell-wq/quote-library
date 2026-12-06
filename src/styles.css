@@ -206,6 +206,27 @@ code { font-size: 0.9em; background: var(--chip); padding: 1px 5px; border-radiu
 }
 .untitled-banner span:last-child { color: var(--accent); font-weight: 600; }
 
+/* ---- Auto-tagging ---- */
+.tag-status {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  max-width: min(560px, calc(100vw - 32px));
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center;
+  padding: 9px 16px; border-radius: 12px;
+  background: var(--ink); color: var(--bg);
+  font-size: 13px; z-index: 3;
+}
+.tag-status .link { color: var(--bg); text-decoration: underline; font-size: 13px; }
+.tag-status-actions { display: inline-flex; gap: 12px; }
+.tag-note { margin-top: 16px; }
+.related-heading {
+  margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.subjects { margin-top: 24px; }
+.subjects summary { cursor: pointer; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.tag-list { font-size: 14px; line-height: 1.7; margin: 8px 0 0; }
+
 /* ---- Books management ---- */
 .book-row { display: flex; align-items: center; gap: 12px; }
 .book-row a {

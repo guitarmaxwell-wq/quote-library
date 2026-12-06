@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { authorLabel, countBy, displayTag, filterQuotes, SORT_LABELS, type Filters, type SortKey } from '../lib/query';
+import { relatedByMeaning } from '../lib/embed/search';
+import { authorLabel, filterQuotes, SORT_LABELS, type Filters, type SortKey } from '../lib/query';
 import type { Book, Library } from '../lib/types';
 import { QuoteCard } from './QuoteCard';
 
@@ -19,13 +20,21 @@ interface Props {
   onFilter: (f: Filters) => void;
   untitledCount: number;
   onTitleUntitled: () => void;
+  /** Meaning fingerprint of the current search, once computed; null for word-only search. */
+  queryVector: Float32Array | null;
 }
 
-export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter, untitledCount, onTitleUntitled }: Props) {
+export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter, untitledCount, onTitleUntitled, queryVector }: Props) {
   const results = useMemo(
     () => filterQuotes(lib.quotes, booksById, query, filters, sort),
     [lib.quotes, booksById, query, filters, sort],
   );
+  // Quotes that match by meaning but not by words, within the same author/book filters.
+  const related = useMemo(() => {
+    if (!queryVector) return [];
+    const inFilters = filterQuotes(lib.quotes, booksById, '', filters, sort);
+    return relatedByMeaning(queryVector, inFilters, new Set(results.map((q) => q.id)));
+  }, [queryVector, lib.quotes, booksById, filters, sort, results]);
 
   const authors = useMemo(() => [...new Set(lib.books.map((b) => b.author ?? ''))].sort(), [lib.books]);
   const books = useMemo(
@@ -34,10 +43,6 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
         .filter((b) => filters.author === undefined || (b.author ?? '') === filters.author)
         .sort((a, b) => a.title.localeCompare(b.title)),
     [lib.books, filters.author],
-  );
-  const subjects = useMemo(
-    () => [...countBy(lib.quotes, (q) => q.subjects).keys()].sort(),
-    [lib.quotes],
   );
 
   const clear = (k: keyof Filters) => {
@@ -71,7 +76,7 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
       <header className="search-bar">
         <input
           type="search"
-          placeholder="Search quotes, books, authors, #subjects"
+          placeholder="Search by word, theme, book or author"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search"
@@ -89,16 +94,11 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
             options={books.map((b) => [b.id, b.title])}
             onChange={(v) => (v === undefined ? clear('bookId') : setFilters({ ...filters, bookId: v }))}
           />
-          <FilterSelect
-            label="Subject"
-            value={filters.subject}
-            options={subjects.map((s) => [s, displayTag(s)])}
-            onChange={(v) => (v === undefined ? clear('subject') : setFilters({ ...filters, subject: v }))}
-          />
         </div>
         <div className="result-row">
           <span>
             {results.length} {results.length === 1 ? 'quote' : 'quotes'}
+            {related.length > 0 && ` · ${related.length} related`}
           </span>
           <label className="sort">
             <span className="sr-only">Sort</span>
@@ -124,8 +124,19 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
         {results.map((q) => (
           <QuoteCard key={q.id} quote={q} book={booksById.get(q.bookId)} onOpen={onOpen} onFilter={onFilter} />
         ))}
-        {!results.length && <p className="empty">Nothing matches.</p>}
+        {!results.length && !related.length && <p className="empty">Nothing matches.</p>}
       </div>
+
+      {related.length > 0 && (
+        <>
+          <h2 className="related-heading">{results.length ? 'Related by meaning' : 'No exact matches — related by meaning'}</h2>
+          <div className="list">
+            {related.map((q) => (
+              <QuoteCard key={q.id} quote={q} book={booksById.get(q.bookId)} onOpen={onOpen} onFilter={onFilter} />
+            ))}
+          </div>
+        </>
+      )}
     </>
   );
 }
