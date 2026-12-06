@@ -14,6 +14,23 @@ import { useLibrary } from './lib/store';
 import { autoTag, needsTagging } from './lib/embed/autoTag';
 import { embedTexts, onModelProgress } from './lib/embed/client';
 
+const TAGGING_PENDING = 'quote-library:tagging-pending';
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+function writeFlag(key: string, on: boolean) {
+  try {
+    if (on) localStorage.setItem(key, '1');
+    else localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function App() {
   const { lib, updateQuote, updateBook, applyTagging, combine, commitImport, reset } = useLibrary();
   const route = useHashRoute();
@@ -58,13 +75,24 @@ export default function App() {
     [],
   );
 
+  // If tagging was interrupted (tab closed, page reloaded), pick it up again on the next load.
+  useEffect(() => {
+    if (readFlag(TAGGING_PENDING) && untagged.length) setTagRun((n) => n + 1);
+    // Only on first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!tagRun || tagging.current || !untagged.length) return;
     tagging.current = true;
+    writeFlag(TAGGING_PENDING, true);
     const total = untagged.length;
     setTagStatus({ done: 0, total, running: true });
     autoTag(untagged, applyTagging, (done) => setTagStatus((s) => ({ ...s, done, total, running: true })))
-      .then(() => setTagStatus({ done: total, total, running: false }))
+      .then(() => {
+        writeFlag(TAGGING_PENDING, false);
+        setTagStatus({ done: total, total, running: false });
+      })
       .catch((e: unknown) =>
         setTagStatus((s) => ({ done: s?.done ?? 0, total, running: false, error: e instanceof Error ? e.message : String(e) })),
       )

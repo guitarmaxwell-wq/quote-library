@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { mergeImport, type MergeResult } from '../lib/merge';
+import { ConfirmButton } from './ConfirmButton';
 import { parseClippings } from '../lib/parser';
 import { authorLabel } from '../lib/query';
 import type { Library, ParseResult } from '../lib/types';
@@ -78,14 +79,19 @@ export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onT
         <p className="muted">
           {lib.quotes.length} quotes in {lib.books.length} books, stored in this browser for now.
         </p>
-        <button
-          className="button secondary"
-          onClick={() => {
-            if (window.confirm('Delete every quote stored in this browser? This cannot be undone.')) onReset();
-          }}
-        >
-          Clear local library
-        </button>
+        <ConfirmButton
+          label="Clear local library"
+          danger
+          disabled={!lib.quotes.length}
+          message={
+            <>
+              Delete all {lib.quotes.length} quotes and {lib.books.length} books stored in this browser, including your
+              titles and notes? This can't be undone. Your My Clippings.txt file isn't affected.
+            </>
+          }
+          confirmLabel="Delete everything"
+          onConfirm={onReset}
+        />
       </details>
     </div>
   );

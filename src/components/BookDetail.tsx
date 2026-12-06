@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { sourceLabel } from '../lib/books';
+import { ConfirmButton } from './ConfirmButton';
 import { authorLabel, type Filters } from '../lib/query';
 import type { Book, Library } from '../lib/types';
 
@@ -28,19 +29,8 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props
 
   const dirty = title.trim() !== book.title || author.trim() !== (book.author ?? '');
 
-  const combine = () => {
-    const other = lib.books.find((b) => b.id === otherId);
-    if (!other) return;
-    const n = lib.quotes.filter((q) => q.bookId === other.id).length;
-    const ok = window.confirm(
-      `Move ${n} ${n === 1 ? 'quote' : 'quotes'} from “${other.title}” into “${book.title}”?\n\n` +
-        `“${other.title}” will be removed as a separate book. Future imports from that edition will go into “${book.title}”.`,
-    );
-    if (ok) {
-      onCombine(book.id, other.id);
-      setOtherId('');
-    }
-  };
+  const other = lib.books.find((b) => b.id === otherId);
+  const otherCount = other ? lib.quotes.filter((q) => q.bookId === other.id).length : 0;
 
   return (
     <div className="detail">
@@ -97,7 +87,28 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props
               ))}
             </optgroup>
           </select>
-          <button className="button secondary" disabled={!otherId} onClick={combine}>Combine</button>
+        </div>
+        <div className="combine-confirm">
+          <ConfirmButton
+            key={otherId}
+            label="Combine"
+            disabled={!other}
+            message={
+              other && (
+                <>
+                  Move {otherCount} {otherCount === 1 ? 'quote' : 'quotes'} from <em>{other.title}</em> into{' '}
+                  <em>{book.title}</em>? <em>{other.title}</em> will be removed as a separate book, and future imports
+                  from that edition will go into <em>{book.title}</em>.
+                </>
+              )
+            }
+            confirmLabel="Combine"
+            onConfirm={() => {
+              if (!other) return;
+              onCombine(book.id, other.id);
+              setOtherId('');
+            }}
+          />
         </div>
       </section>
 
