@@ -1,8 +1,10 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// VITE_LOCAL_ONLY=1 runs the app without the account (everything in this browser), for testing.
+const localOnly = import.meta.env.VITE_LOCAL_ONLY === '1';
+const url = localOnly ? undefined : import.meta.env.VITE_SUPABASE_URL;
+const key = localOnly ? undefined : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 /**
  * The Supabase client, or null when .env.local has no project configured (the app then keeps

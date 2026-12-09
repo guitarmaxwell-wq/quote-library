@@ -8,6 +8,8 @@ export interface ParsedBook {
   title: string;
   /** Normalized "First Last" (several authors joined with ", "); null if missing. */
   author: string | null;
+  /** Cover image of this edition, when the source has one (Amazon notebook pages). */
+  coverUrl?: string | null;
 }
 
 export interface ParsedQuote {
@@ -61,6 +63,34 @@ export interface Book {
    * different editions were combined into one book.
    */
   sourceKeys: string[];
+  /**
+   * Translators/editors listed after the main author on Kindle ("Leo Tolstoy, Richard Pevear, …").
+   * `author` is then just the main author, so filtering by author groups every translation.
+   * null until split from an older combined author string.
+   */
+  translators: string[] | null;
+  /** Cover image (Open Library or Amazon), or null when none was found. */
+  coverUrl: string | null;
+  /** Colours taken from the cover, darkest first, for spines and icons. */
+  coverColors: string[] | null;
+  /** When a cover lookup was last tried (so a miss isn't retried on every load). */
+  coverCheckedAt: string | null;
+}
+
+/** A dated note on a quote, like a comment. Can't be edited; striking it out hides the text. */
+export interface Note {
+  id: string;
+  text: string;
+  createdAt: string;
+  struck: boolean;
+}
+
+/** One of my own folders for sorting quotes by hand. */
+export interface Folder {
+  id: string;
+  name: string;
+  position: number;
+  createdAt: string;
 }
 
 export interface Quote {
@@ -89,7 +119,12 @@ export interface Quote {
   titleEdited: boolean;
   subjectsEdited: boolean;
   favorite: boolean;
+  /** Older single free-text note; kept for history, shown as the first dated note. */
   personalNote: string | null;
+  /** Dated notes, oldest first. */
+  notes: Note[];
+  /** Folders this quote is in. */
+  folderIds: string[];
   /** Passages I've highlighted within the quote in the app. */
   marks: Mark[];
   createdAt: string;
@@ -99,4 +134,6 @@ export interface Quote {
 export interface Library {
   books: Book[];
   quotes: Quote[];
+  /** My folders (missing in libraries saved by older versions). */
+  folders?: Folder[];
 }

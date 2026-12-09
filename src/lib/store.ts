@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { combineBooks } from './books';
 import { diffLibraries, isEmptyDiff, loadLibrary, mergeLocalInto, pushDiff } from './cloud';
 import { applyMerge, type MergeResult } from './merge';
+import { splitAuthors } from './authors';
 import { bookKey } from './parser';
 import { supabase } from './supabase';
 import type { Book, Library, Quote } from './types';
@@ -10,7 +11,7 @@ import type { Book, Library, Quote } from './types';
 const LOCAL_KEY = 'quote-library:v1';
 /** A copy of the account's library on this device: opens instantly and stays readable offline. */
 const cacheKey = (userId: string) => `quote-library:cache:${userId}`;
-const EMPTY: Library = { books: [], quotes: [] };
+const EMPTY: Library = { books: [], quotes: [], folders: [] };
 
 /** Bring data saved by older versions of the app up to the current shape. */
 function migrate(lib: Library): Library {
@@ -27,8 +28,37 @@ function migrate(lib: Library): Library {
     if (q.embedding === undefined) q.embedding = null;
     if (q.tagVersion === undefined) q.tagVersion = null;
     q.marks ??= [];
+    q.folderIds ??= [];
+    if (!q.notes) {
+      // The old single personal note becomes the first dated note.
+      q.notes = q.personalNote?.trim()
+        ? [{ id: crypto.randomUUID(), text: q.personalNote.trim(), createdAt: q.updatedAt ?? new Date().toISOString(), struck: false }]
+        : [];
+    }
   }
-  return lib;
+  for (const b of lib.books as Partial<Book>[]) {
+    if (b.translators === undefined) b.translators = null;
+    b.coverUrl ??= null;
+    b.coverColors ??= null;
+    b.coverCheckedAt ??= null;
+  }
+  lib.folders ??= [];
+  return upgradeLibrary(lib);
+}
+
+/**
+ * Upgrades rows saved before the main-author/translator split. Returns new objects only for rows
+ * that changed, so they are saved to the account like any other edit.
+ */
+export function upgradeLibrary(lib: Library): Library {
+  let changed = false;
+  const books = lib.books.map((b) => {
+    if (b.translators !== null) return b;
+    changed = true;
+    const { author, translators } = splitAuthors(b.author);
+    return { ...b, author, translators };
+  });
+  return changed ? { ...lib, books } : lib;
 }
 
 function read(key: string): Library | null {
@@ -47,6 +77,10 @@ function write(key: string, lib: Library) {
     /* storage full or blocked: the account still has everything */
   }
 }
+
+export type BookPatch = Partial<
+  Pick<Book, 'title' | 'author' | 'translators' | 'hidden' | 'coverUrl' | 'coverColors' | 'coverCheckedAt'>
+>;
 
 export type SyncState =
   | { state: 'local' } //    no account: this browser only
@@ -80,7 +114,8 @@ export function useLibrary(userId: string | null) {
     try {
       const fromAccount = await loadLibrary(supabase);
       saved.current = fromAccount;
-      setLib(fromAccount);
+      // Upgraded rows differ from what the account has, so they get saved back.
+      setLib(upgradeLibrary(fromAccount));
       setSync({ state: 'saved' });
     } catch (e) {
       // Keep showing this device's copy; nothing is pushed until the account has loaded,
@@ -150,8 +185,33 @@ export function useLibrary(userId: string | null) {
     setLib((l) => ({ ...l, quotes: l.quotes.map((q) => (q.id === id ? { ...q, ...patch, updatedAt } : q)) }));
   }, []);
 
-  const updateBook = useCallback((id: string, patch: Partial<Pick<Book, 'title' | 'author' | 'hidden'>>) => {
+  const updateBook = useCallback((id: string, patch: BookPatch) => {
     setLib((l) => ({ ...l, books: l.books.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+  }, []);
+
+  // ---- Folders ----
+  const createFolder = useCallback((name: string): string => {
+    const id = crypto.randomUUID();
+    setLib((l) => {
+      const folders = l.folders ?? [];
+      const position = folders.reduce((max, f) => Math.max(max, f.position + 1), 0);
+      return { ...l, folders: [...folders, { id, name: name.trim(), position, createdAt: new Date().toISOString() }] };
+    });
+    return id;
+  }, []);
+
+  const renameFolder = useCallback((id: string, name: string) => {
+    setLib((l) => ({ ...l, folders: (l.folders ?? []).map((f) => (f.id === id ? { ...f, name: name.trim() } : f)) }));
+  }, []);
+
+  /** Deletes a folder; its quotes stay in the library, just no longer in that folder. */
+  const deleteFolder = useCallback((id: string) => {
+    const updatedAt = new Date().toISOString();
+    setLib((l) => ({
+      ...l,
+      folders: (l.folders ?? []).filter((f) => f.id !== id),
+      quotes: l.quotes.map((q) => (q.folderIds.includes(id) ? { ...q, folderIds: q.folderIds.filter((x) => x !== id), updatedAt } : q)),
+    }));
   }, []);
 
   /** Store on-device tagging results (themes + meaning fingerprint). */
@@ -204,6 +264,9 @@ export function useLibrary(userId: string | null) {
     moveLocalIntoAccount,
     updateQuote,
     updateBook,
+    createFolder,
+    renameFolder,
+    deleteFolder,
     applyTagging,
     combine,
     commitImport,

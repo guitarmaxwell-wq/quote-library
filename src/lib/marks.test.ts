@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMark, reanchorMarks, removeMark, segments, type Mark } from './marks';
+import { addMark, reanchorMarks, removeMark, segments, toggleMark, type Mark } from './marks';
 import { applyMerge, mergeImport } from './merge';
 import { parseClippings } from './parser';
 import type { Library } from './types';
@@ -38,6 +38,29 @@ describe('segments', () => {
   });
   it('ignores marks that no longer fit the text', () => {
     expect(segments('short', [{ start: 2, end: 40, text: 'x' }])).toEqual([{ text: 'short', mark: -1 }]);
+  });
+});
+
+describe('toggleMark (un-highlighting)', () => {
+  const full = addMark([], T, at('Hatred'), at('Hatred') + 'Hatred is blind and anger deaf'.length);
+  it('shortens a highlight when the end is selected again', () => {
+    const m = toggleMark(full, T, at('and anger'), at('anger deaf') + 'anger deaf'.length);
+    expect(m.map((x) => x.text)).toEqual(['Hatred is blind']);
+  });
+  it('splits a highlight when its middle is selected again', () => {
+    const m = toggleMark(full, T, at('blind'), at('blind') + 5);
+    expect(m.map((x) => x.text)).toEqual(['Hatred is', 'and anger deaf']);
+  });
+  it('removes a highlight entirely when all of it is selected', () => {
+    expect(toggleMark(full, T, at('Hatred') - 0, at('deaf') + 4)).toEqual([]);
+  });
+  it('still highlights when the selection includes unhighlighted words', () => {
+    const m = toggleMark(full, T, at('deaf'), at('the one') + 7);
+    expect(m.map((x) => x.text)).toEqual(['Hatred is blind and anger deaf: the one']);
+  });
+  it('positions stay true to the text after a split', () => {
+    const m = toggleMark(full, T, at('blind'), at('blind') + 5);
+    for (const x of m) expect(T.slice(x.start, x.end)).toBe(x.text);
   });
 });
 

@@ -10,6 +10,7 @@ export function combineBooks(lib: Library, keepId: string, mergeId: string, now 
   const other = lib.books.find((b) => b.id === mergeId);
   if (!keep || !other) return lib;
   return {
+    ...lib,
     books: lib.books
       .filter((b) => b.id !== mergeId)
       .map((b) => (b.id === keepId ? { ...b, sourceKeys: [...new Set([...b.sourceKeys, ...other.sourceKeys])] } : b)),
@@ -28,6 +29,7 @@ export function visibleLibrary(lib: Library): Library {
   const hidden = new Set(lib.books.filter((b) => b.hidden).map((b) => b.id));
   if (!hidden.size) return lib;
   return {
+    ...lib,
     books: lib.books.filter((b) => !b.hidden),
     quotes: lib.quotes.filter((q) => !hidden.has(q.bookId)),
   };

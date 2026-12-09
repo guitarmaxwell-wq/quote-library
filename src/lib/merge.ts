@@ -1,3 +1,4 @@
+import { splitAuthors } from './authors';
 import { reanchorMarks } from './marks';
 import { dateValue, sameHighlight } from './similarity';
 import type { Book, Library, ParseResult, ParsedQuote, Quote } from './types';
@@ -12,6 +13,8 @@ export interface MergeResult {
   inserts: Quote[];
   updates: QuoteUpdate[];
   unchanged: number;
+  /** Existing books that get a cover from this import (only present when there are any). */
+  coverUpdates?: { id: string; coverUrl: string }[];
 }
 
 export interface MergeOptions {
@@ -73,15 +76,29 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
   for (const b of existing.books) for (const k of b.sourceKeys) bookIdByKey.set(k, b.id);
 
   const newBooks: Book[] = [];
+  const coverUpdates: { id: string; coverUrl: string }[] = [];
   for (const pb of parsed.books) {
-    if (bookIdByKey.has(pb.key)) continue;
+    const existingId = bookIdByKey.get(pb.key);
+    if (existingId) {
+      // An edition's own cover (from an Amazon notebook page) beats a looked-up one.
+      const book = existing.books.find((b) => b.id === existingId);
+      if (pb.coverUrl && book && book.coverUrl !== pb.coverUrl && !book.coverUrl?.includes('media-amazon.com')) {
+        coverUpdates.push({ id: existingId, coverUrl: pb.coverUrl });
+      }
+      continue;
+    }
+    const { author, translators } = splitAuthors(pb.author);
     const b: Book = {
       id: newId(),
       title: pb.title,
-      author: pb.author,
+      author,
+      translators,
       createdAt: now,
       hidden: false,
       sourceKeys: [pb.key],
+      coverUrl: pb.coverUrl ?? null,
+      coverColors: null,
+      coverCheckedAt: null,
     };
     newBooks.push(b);
     bookIdByKey.set(pb.key, b.id);
@@ -124,6 +141,8 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
         subjectsEdited: false,
         favorite: false,
         personalNote: null,
+        notes: [],
+        folderIds: [],
         marks: [],
         createdAt: now,
         updatedAt: now,
@@ -138,14 +157,19 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
     else unchanged++;
   }
 
-  return { newBooks, inserts, updates, unchanged };
+  return coverUpdates.length ? { newBooks, inserts, updates, unchanged, coverUpdates } : { newBooks, inserts, updates, unchanged };
 }
 
 /** `hideBookIds`: new books unticked in the import preview. */
 export function applyMerge(lib: Library, m: MergeResult, hideBookIds: ReadonlySet<string> = new Set()): Library {
   const changesById = new Map(m.updates.map((u) => [u.id, u.changes]));
+  const covers = new Map((m.coverUpdates ?? []).map((c) => [c.id, c.coverUrl]));
+  const books = covers.size
+    ? lib.books.map((b) => (covers.has(b.id) ? { ...b, coverUrl: covers.get(b.id)!, coverColors: null, coverCheckedAt: null } : b))
+    : lib.books;
   return {
-    books: [...lib.books, ...m.newBooks.map((b) => (hideBookIds.has(b.id) ? { ...b, hidden: true } : b))],
+    ...lib,
+    books: [...books, ...m.newBooks.map((b) => (hideBookIds.has(b.id) ? { ...b, hidden: true } : b))],
     quotes: [
       ...lib.quotes.map((q) => (changesById.has(q.id) ? { ...q, ...changesById.get(q.id) } : q)),
       ...m.inserts,

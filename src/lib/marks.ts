@@ -56,6 +56,54 @@ export function addMark(marks: Mark[], text: string, start: number, end: number)
   return sorted([...keep, { start: s, end: e, text: text.slice(s, e) }]);
 }
 
+/** Trims a selection to its non-whitespace edges; null when nothing is left. */
+function trimRange(text: string, start: number, end: number): { s: number; e: number } | null {
+  let s = Math.max(0, Math.min(start, end));
+  let e = Math.min(text.length, Math.max(start, end));
+  while (s < e && /\s/.test(text[s])) s++;
+  while (e > s && /\s/.test(text[e - 1])) e--;
+  return s < e ? { s, e } : null;
+}
+
+/** True when every non-space character of text[start, end) is already marked. */
+export function isFullyMarked(marks: Mark[], text: string, start: number, end: number): boolean {
+  const r = trimRange(text, start, end);
+  if (!r) return false;
+  for (let i = r.s; i < r.e; i++) {
+    if (/\s/.test(text[i])) continue;
+    if (!marks.some((m) => m.start <= i && i < m.end)) return false;
+  }
+  return true;
+}
+
+/** Removes text[start, end) from the marks, splitting a mark when the cut is in its middle. */
+export function unmarkRange(marks: Mark[], text: string, start: number, end: number): Mark[] {
+  const r = trimRange(text, start, end);
+  if (!r) return marks;
+  const out: Mark[] = [];
+  const keep = (s: number, e: number) => {
+    const t = trimRange(text, s, e);
+    if (t) out.push({ start: t.s, end: t.e, text: text.slice(t.s, t.e) });
+  };
+  for (const m of marks) {
+    if (m.end <= r.s || m.start >= r.e) {
+      out.push(m);
+      continue;
+    }
+    if (m.start < r.s) keep(m.start, r.s);
+    if (m.end > r.e) keep(r.e, m.end);
+  }
+  return sorted(out);
+}
+
+/**
+ * What the Highlight button does with a selection: if it's all highlighted already, that part
+ * is un-highlighted (to shorten or split a highlight); otherwise it's highlighted.
+ */
+export function toggleMark(marks: Mark[], text: string, start: number, end: number): Mark[] {
+  return isFullyMarked(marks, text, start, end) ? unmarkRange(marks, text, start, end) : addMark(marks, text, start, end);
+}
+
 export function removeMark(marks: Mark[], index: number): Mark[] {
   return marks.filter((_, i) => i !== index);
 }

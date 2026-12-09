@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { sourceLabel } from '../lib/books';
 import { ConfirmButton } from './ConfirmButton';
 import { authorLabel, type Filters } from '../lib/query';
+import { splitNames } from '../lib/authors';
+import type { BookPatch } from '../lib/store';
 import type { Book, Library } from '../lib/types';
 
 interface Props {
   book: Book;
   lib: Library;
-  onUpdateBook: (id: string, patch: Partial<Pick<Book, 'title' | 'author' | 'hidden'>>) => void;
+  onUpdateBook: (id: string, patch: BookPatch) => void;
   onCombine: (keepId: string, mergeId: string) => void;
   onShow: (f: Filters) => void;
 }
@@ -15,6 +17,8 @@ interface Props {
 export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props) {
   const [title, setTitle] = useState(book.title);
   const [author, setAuthor] = useState(book.author ?? '');
+  const initialTranslators = (book.translators ?? []).join(', ');
+  const [translators, setTranslators] = useState(initialTranslators);
   const [otherId, setOtherId] = useState('');
 
   const count = lib.quotes.filter((q) => q.bookId === book.id).length;
@@ -27,7 +31,7 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props
   const likely = others.filter((b) => firstWord && b.title.toLowerCase().includes(firstWord));
   const rest = others.filter((b) => !likely.includes(b));
 
-  const dirty = title.trim() !== book.title || author.trim() !== (book.author ?? '');
+  const dirty = title.trim() !== book.title || author.trim() !== (book.author ?? '') || translators !== initialTranslators;
 
   const other = lib.books.find((b) => b.id === otherId);
   const otherCount = other ? lib.quotes.filter((q) => q.bookId === other.id).length : 0;
@@ -49,10 +53,25 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props
         <span>Author</span>
         <input value={author} placeholder="Unknown author" onChange={(e) => setAuthor(e.target.value)} />
       </label>
+      <label className="field">
+        <span>
+          Translated by <small>(comma-separated; leave empty for none)</small>
+        </span>
+        <input value={translators} placeholder="e.g. Richard Pevear, Larissa Volokhonsky" onChange={(e) => setTranslators(e.target.value)} />
+      </label>
+      <p className="muted small">
+        Books are grouped and filtered by their main author, so every translation of a writer sits together.
+      </p>
       <button
         className="button"
         disabled={!dirty || !title.trim()}
-        onClick={() => onUpdateBook(book.id, { title: title.trim(), author: author.trim() || null })}
+        onClick={() =>
+          onUpdateBook(book.id, {
+            title: title.trim(),
+            author: author.trim() || null,
+            translators: splitNames(translators),
+          })
+        }
       >
         Save
       </button>

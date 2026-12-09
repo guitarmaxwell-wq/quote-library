@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookDetail } from './components/BookDetail';
+import { BookView } from './components/BookView';
+import { DailyQuote } from './components/DailyQuote';
+import { FolderView } from './components/FolderView';
+import { useCoverFinder } from './lib/useCovers';
+import { useDailyQuote } from './lib/useDailyQuote';
 import { BooksView } from './components/BooksView';
 import { BrowseView } from './components/BrowseView';
 import { ImportView } from './components/ImportView';
@@ -44,8 +49,22 @@ export default function App() {
 }
 
 function LibraryApp({ userId, email }: { userId: string | null; email: string | null }) {
-  const { lib, sync, retry, legacyCount, moveLocalIntoAccount, updateQuote, updateBook, applyTagging, combine, commitImport, reset } =
-    useLibrary(userId);
+  const {
+    lib,
+    sync,
+    retry,
+    legacyCount,
+    moveLocalIntoAccount,
+    updateQuote,
+    updateBook,
+    createFolder,
+    renameFolder,
+    deleteFolder,
+    applyTagging,
+    combine,
+    commitImport,
+    reset,
+  } = useLibrary(userId);
   const route = useHashRoute();
   const { theme, cycle: cycleTheme } = useTheme();
   const [query, setQuery] = useState('');
@@ -63,6 +82,13 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
     () => filterQuotes(visible.quotes.filter((q) => !q.title), booksById, '', {}, 'book'),
     [visible.quotes, booksById],
   );
+
+  // Covers for the shelf and icons (looked up once per book, in the background).
+  const libraryLoaded = sync.state === 'saved' || sync.state === 'local';
+  useCoverFinder(visible.books, updateBook, libraryLoaded);
+
+  // Quotation of the Day.
+  const daily = useDailyQuote(visible.quotes, sync.state !== 'local', libraryLoaded);
 
   /** Show quotes one at a time for titling. */
   const startTitling = (ids: string[]) => {
@@ -182,7 +208,15 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
   if (route.startsWith('/q/')) {
     const q = lib.quotes.find((x) => x.id === route.slice(3));
     page = q ? (
-      <QuoteDetail key={q.id} quote={q} book={booksById.get(q.bookId)} onSave={updateQuote} onFilter={addFilter} />
+      <QuoteDetail
+        key={q.id}
+        quote={q}
+        book={booksById.get(q.bookId)}
+        folders={lib.folders ?? []}
+        onSave={updateQuote}
+        onFilter={addFilter}
+        onCreateFolder={createFolder}
+      />
     ) : (
       <p className="empty">Quote not found.</p>
     );
@@ -192,6 +226,29 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
       <BookDetail key={b.id} book={b} lib={lib} onUpdateBook={updateBook} onCombine={combine} onShow={showOnly} />
     ) : (
       <p className="empty">This book no longer exists. It may have been combined into another one.</p>
+    );
+  } else if (route.startsWith('/shelf/')) {
+    const b = booksById.get(route.slice(7));
+    page = b ? (
+      <BookView key={b.id} book={b} lib={visible} booksById={booksById} onOpen={openQuote} onFilter={addFilter} />
+    ) : (
+      <p className="empty">This book isn't on the shelf.</p>
+    );
+  } else if (route.startsWith('/folder/')) {
+    const f = (lib.folders ?? []).find((x) => x.id === route.slice(8));
+    page = f ? (
+      <FolderView
+        key={f.id}
+        folder={f}
+        lib={visible}
+        booksById={booksById}
+        onOpen={openQuote}
+        onFilter={addFilter}
+        onRename={renameFolder}
+        onDelete={deleteFolder}
+      />
+    ) : (
+      <p className="empty">This folder no longer exists.</p>
     );
   } else if (route === '/books') {
     page = <BooksView lib={lib} onUpdateBook={updateBook} />;
@@ -219,7 +276,15 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
       />
     );
   } else if (route.startsWith('/browse')) {
-    page = <BrowseView lib={visible} hiddenCount={hiddenCount} tab={route.split('/')[2] ?? 'authors'} onShow={showOnly} />;
+    page = (
+      <BrowseView
+        lib={visible}
+        hiddenCount={hiddenCount}
+        tab={route.split('/')[2] ?? 'shelf'}
+        onShow={showOnly}
+        onCreateFolder={createFolder}
+      />
+    );
   } else {
     page = (
       <LibraryView
@@ -239,12 +304,21 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
         queryVector={currentQueryVector}
         theme={theme}
         onTheme={cycleTheme}
+        daily={
+          daily.quote && !query.trim() && !filters.author && !filters.bookId ? (
+            <DailyQuote quote={daily.quote} book={booksById.get(daily.quote.bookId)} holiday={daily.holiday} onOpen={openQuote} />
+          ) : null
+        }
       />
     );
   }
 
   const tab =
-    route.startsWith('/browse') || route === '/books' || route.startsWith('/book/')
+    route.startsWith('/browse') ||
+    route === '/books' ||
+    route.startsWith('/book/') ||
+    route.startsWith('/shelf/') ||
+    route.startsWith('/folder/')
       ? 'browse'
       : route === '/import'
         ? 'import'
@@ -303,7 +377,7 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
       )}
       <nav className="tabbar" aria-label="Main">
         <a href="#/" className={tab === 'library' ? 'active' : ''}>Library</a>
-        <a href="#/browse/authors" className={tab === 'browse' ? 'active' : ''}>Browse</a>
+        <a href="#/browse/shelf" className={tab === 'browse' ? 'active' : ''}>Browse</a>
         <a href="#/import" className={tab === 'import' ? 'active' : ''}>Import</a>
       </nav>
     </>

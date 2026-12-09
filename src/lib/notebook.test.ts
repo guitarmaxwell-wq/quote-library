@@ -13,7 +13,7 @@ describe('parseNotebookHtml', () => {
   const r = parseNotebookHtml(html);
 
   it('reads the selected book', () => {
-    expect(r.books).toEqual([{ key: AK, title: "Anna Karenina (Oprah's Book Club)", author: 'Leo Tolstoy' }]);
+    expect(r.books).toEqual([{ key: AK, title: "Anna Karenina (Oprah's Book Club)", author: 'Leo Tolstoy', coverUrl: null }]);
   });
 
   it('reads highlights, notes, locations and pages', () => {
@@ -58,6 +58,16 @@ describe('parseNotebookHtml', () => {
     expect(real.quotes[0]).toMatchObject({ locationStart: 4957, page: '224', title: null });
     // The header says 2 highlights but only 1 was on the saved page.
     expect(real.warnings?.[0]).toMatch(/lists 2 highlights but only 1/);
+  });
+
+  it("takes the edition's cover from the saved page", () => {
+    const withCover = parseNotebookHtml(
+      `<div class="kp-notebook-bookcover-container"><img src="./notebook_files/91ZxYdPZa+L._SY160.jpg"></div>
+       <h3 class="kp-notebook-metadata">Some Book</h3>
+       <p class="a-color-secondary kp-notebook-metadata">Ann Author</p>
+       <div class="a-row a-spacing-base"><input type="hidden" value="10" id="kp-annotation-location"><span id="highlight">Words.</span></div>`,
+    );
+    expect(withCover.books[0].coverUrl).toBe('https://m.media-amazon.com/images/I/91ZxYdPZa+L._SY400_.jpg');
   });
 
   it('reports an unrecognized page as malformed', () => {

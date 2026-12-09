@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { relatedByMeaning } from '../lib/embed/search';
 import { THEME_LABELS, type ThemeChoice } from '../lib/theme';
 import { authorLabel, filterQuotes, SORT_LABELS, type Filters, type SortKey } from '../lib/query';
@@ -25,9 +25,11 @@ interface Props {
   queryVector: Float32Array | null;
   theme: ThemeChoice;
   onTheme: () => void;
+  /** The Quotation of the Day box, shown under the masthead. */
+  daily?: ReactNode;
 }
 
-export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter, untitledCount, onTitleUntitled, queryVector, theme, onTheme }: Props) {
+export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filters, setFilters, sort, setSort, onOpen, onFilter, untitledCount, onTitleUntitled, queryVector, theme, onTheme, daily }: Props) {
   const results = useMemo(
     () => filterQuotes(lib.quotes, booksById, query, filters, sort),
     [lib.quotes, booksById, query, filters, sort],
@@ -81,6 +83,7 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
   return (
     <>
       <Masthead count={lib.quotes.length} theme={theme} onTheme={onTheme} />
+      {daily}
       <header className="search-bar">
         <input
           type="search"

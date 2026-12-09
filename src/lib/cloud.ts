@@ -4,7 +4,7 @@
 // next push (or Retry) sends it again.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Mark } from './marks';
-import type { Book, Library, Quote } from './types';
+import type { Book, Folder, Library, Note, Quote } from './types';
 
 // ---- Row mapping (database snake_case <-> app camelCase). user_id is never sent: the database
 // fills it from the signed-in user on insert, and row-level security checks it. ----
@@ -15,6 +15,10 @@ export interface BookRow {
   author: string | null;
   hidden: boolean;
   source_keys: string[];
+  translators: string[] | null;
+  cover_url: string | null;
+  cover_colors: string[] | null;
+  cover_checked_at: string | null;
   created_at: string;
 }
 
@@ -37,14 +41,24 @@ export interface QuoteRow {
   subjects_edited: boolean;
   favorite: boolean;
   personal_note: string | null;
+  notes: Note[];
+  folder_ids: string[];
   marks: Mark[];
   created_at: string;
   updated_at: string;
 }
 
-export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,created_at';
+export interface FolderRow {
+  id: string;
+  name: string;
+  position: number;
+  created_at: string;
+}
+
+export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,created_at';
 export const QUOTE_COLUMNS =
-  'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,marks,created_at,updated_at';
+  'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,marks,created_at,updated_at';
+export const FOLDER_COLUMNS = 'id,name,position,created_at';
 
 export const toBookRow = (b: Book): BookRow => ({
   id: b.id,
@@ -52,6 +66,10 @@ export const toBookRow = (b: Book): BookRow => ({
   author: b.author,
   hidden: b.hidden,
   source_keys: b.sourceKeys,
+  translators: b.translators,
+  cover_url: b.coverUrl,
+  cover_colors: b.coverColors,
+  cover_checked_at: b.coverCheckedAt,
   created_at: b.createdAt,
 });
 
@@ -61,6 +79,10 @@ export const fromBookRow = (r: BookRow): Book => ({
   author: r.author,
   hidden: r.hidden,
   sourceKeys: r.source_keys ?? [],
+  translators: r.translators ?? null,
+  coverUrl: r.cover_url ?? null,
+  coverColors: r.cover_colors ?? null,
+  coverCheckedAt: r.cover_checked_at ?? null,
   createdAt: r.created_at,
 });
 
@@ -83,6 +105,8 @@ export const toQuoteRow = (q: Quote): QuoteRow => ({
   subjects_edited: q.subjectsEdited,
   favorite: q.favorite,
   personal_note: q.personalNote,
+  notes: q.notes,
+  folder_ids: q.folderIds,
   marks: q.marks,
   created_at: q.createdAt,
   updated_at: q.updatedAt,
@@ -107,18 +131,34 @@ export const fromQuoteRow = (r: QuoteRow): Quote => ({
   subjectsEdited: r.subjects_edited,
   favorite: r.favorite,
   personalNote: r.personal_note,
+  notes: Array.isArray(r.notes) ? r.notes : [],
+  folderIds: r.folder_ids ?? [],
   marks: Array.isArray(r.marks) ? r.marks : [],
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
+
+export const toFolderRow = (f: Folder): FolderRow => ({ id: f.id, name: f.name, position: f.position, created_at: f.createdAt });
+export const fromFolderRow = (r: FolderRow): Folder => ({ id: r.id, name: r.name, position: r.position, createdAt: r.created_at });
 
 // ---- Differences between two library states ----
 
 export interface LibraryDiff {
   upsertBooks: Book[];
   upsertQuotes: Quote[];
+  upsertFolders: Folder[];
   deleteBookIds: string[];
   deleteQuoteIds: string[];
+  deleteFolderIds: string[];
+}
+
+function diffRows<T extends { id: string }>(saved: T[], current: T[]): { upsert: T[]; remove: string[] } {
+  const savedById = new Map(saved.map((x) => [x.id, x]));
+  const currentIds = new Set(current.map((x) => x.id));
+  return {
+    upsert: current.filter((x) => savedById.get(x.id) !== x),
+    remove: saved.filter((x) => !currentIds.has(x.id)).map((x) => x.id),
+  };
 }
 
 /**
@@ -126,20 +166,26 @@ export interface LibraryDiff {
  * different object; unchanged rows are the same object and are skipped.
  */
 export function diffLibraries(saved: Library, current: Library): LibraryDiff {
-  const savedBooks = new Map(saved.books.map((b) => [b.id, b]));
-  const savedQuotes = new Map(saved.quotes.map((q) => [q.id, q]));
-  const currentBookIds = new Set(current.books.map((b) => b.id));
-  const currentQuoteIds = new Set(current.quotes.map((q) => q.id));
+  const books = diffRows(saved.books, current.books);
+  const quotes = diffRows(saved.quotes, current.quotes);
+  const folders = diffRows(saved.folders ?? [], current.folders ?? []);
   return {
-    upsertBooks: current.books.filter((b) => savedBooks.get(b.id) !== b),
-    upsertQuotes: current.quotes.filter((q) => savedQuotes.get(q.id) !== q),
-    deleteBookIds: saved.books.filter((b) => !currentBookIds.has(b.id)).map((b) => b.id),
-    deleteQuoteIds: saved.quotes.filter((q) => !currentQuoteIds.has(q.id)).map((q) => q.id),
+    upsertBooks: books.upsert,
+    upsertQuotes: quotes.upsert,
+    upsertFolders: folders.upsert,
+    deleteBookIds: books.remove,
+    deleteQuoteIds: quotes.remove,
+    deleteFolderIds: folders.remove,
   };
 }
 
 export const isEmptyDiff = (d: LibraryDiff) =>
-  !d.upsertBooks.length && !d.upsertQuotes.length && !d.deleteBookIds.length && !d.deleteQuoteIds.length;
+  !d.upsertBooks.length &&
+  !d.upsertQuotes.length &&
+  !d.upsertFolders.length &&
+  !d.deleteBookIds.length &&
+  !d.deleteQuoteIds.length &&
+  !d.deleteFolderIds.length;
 
 const CHUNK = 500;
 const chunks = <T,>(items: T[]) => Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, i) => items.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -149,10 +195,12 @@ export async function pushDiff(db: SupabaseClient, d: LibraryDiff): Promise<void
   const check = ({ error }: { error: { message: string } | null }) => {
     if (error) throw new Error(error.message);
   };
+  for (const c of chunks(d.upsertFolders)) check(await db.from('folders').upsert(c.map(toFolderRow)));
   for (const c of chunks(d.upsertBooks)) check(await db.from('books').upsert(c.map(toBookRow)));
   for (const c of chunks(d.upsertQuotes)) check(await db.from('quotes').upsert(c.map(toQuoteRow)));
   for (const c of chunks(d.deleteQuoteIds)) check(await db.from('quotes').delete().in('id', c));
   for (const c of chunks(d.deleteBookIds)) check(await db.from('books').delete().in('id', c));
+  for (const c of chunks(d.deleteFolderIds)) check(await db.from('folders').delete().in('id', c));
 }
 
 /** Reads the signed-in user's whole library (row-level security returns only their rows). */
@@ -166,8 +214,12 @@ export async function loadLibrary(db: SupabaseClient): Promise<Library> {
       if (!data || data.length < 1000) return out;
     }
   };
-  const [books, quotes] = await Promise.all([all<BookRow>('books', BOOK_COLUMNS), all<QuoteRow>('quotes', QUOTE_COLUMNS)]);
-  return { books: books.map(fromBookRow), quotes: quotes.map(fromQuoteRow) };
+  const [books, quotes, folders] = await Promise.all([
+    all<BookRow>('books', BOOK_COLUMNS),
+    all<QuoteRow>('quotes', QUOTE_COLUMNS),
+    all<FolderRow>('folders', FOLDER_COLUMNS),
+  ]);
+  return { books: books.map(fromBookRow), quotes: quotes.map(fromQuoteRow), folders: folders.map(fromFolderRow) };
 }
 
 /**
@@ -193,5 +245,7 @@ export function mergeLocalInto(account: Library, local: Library): Library {
     ...account.quotes,
     ...local.quotes.filter((q) => !accountQuoteIds.has(q.id)).map((q) => (remap.has(q.bookId) ? { ...q, bookId: remap.get(q.bookId)! } : q)),
   ];
-  return { books, quotes };
+  const folderIds = new Set((account.folders ?? []).map((f) => f.id));
+  const folders = [...(account.folders ?? []), ...(local.folders ?? []).filter((f) => !folderIds.has(f.id))];
+  return { books, quotes, folders };
 }

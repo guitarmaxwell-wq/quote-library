@@ -1,6 +1,7 @@
 // Parses a saved Amazon Kindle notebook page (read.amazon.com/notebook, "Webpage, HTML only")
 // into the same shape as parseClippings, so merging, dedupe and tagging work unchanged.
 // The page shows one book at a time: the one selected on the left when it was saved.
+import { amazonCoverFromSrc } from './covers';
 import { bookKey, normalizeAuthor, parseNote, parseTitleLine } from './parser';
 import { sameHighlight } from './similarity';
 import type { ParseResult, ParsedBook, ParsedQuote, SkippedCounts } from './types';
@@ -56,9 +57,14 @@ function readBook(doc: Document): ParsedBook | null {
     (p) => p.classList.contains('a-color-secondary') && !/notes for/i.test(p.textContent ?? ''),
   );
   const author = notebookAuthors(clean(authorEl?.textContent));
-  if (author) return { key: bookKey(titleText, author), title: titleText, author };
+  // The selected book's cover sits next to its title ("./notebook_files/91ZxYdPZa+L._SY160.jpg").
+  const coverImg =
+    doc.querySelector<HTMLImageElement>('.kp-notebook-bookcover-container img') ??
+    doc.querySelector<HTMLImageElement>('img.kp-notebook-cover-image-border');
+  const coverUrl = amazonCoverFromSrc(coverImg?.getAttribute('src'));
+  if (author) return { key: bookKey(titleText, author), title: titleText, author, coverUrl };
   const parsed = parseTitleLine(titleText);
-  return { key: bookKey(parsed.title, parsed.author), title: parsed.title, author: parsed.author };
+  return { key: bookKey(parsed.title, parsed.author), title: parsed.title, author: parsed.author, coverUrl };
 }
 
 /** "64 Highlights | 0 Notes" from the page header, when present. */

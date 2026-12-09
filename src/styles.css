@@ -442,4 +442,123 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .manage-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .empty { text-align: center; color: var(--muted); padding: 40px 0; font-style: italic; }
+
+/* ==========================================================================
+   Book icons: a tiny simplified cover in the book's own colours.
+   ========================================================================== */
+.source-line { display: flex; align-items: flex-start; gap: 9px; }
+.detail .source-line { justify-content: center; text-align: left; flex-wrap: wrap; }
+.detail .source-line::before { flex-basis: 100%; text-align: center; }
+.book-icon {
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 1px 3px 3px 1px;
+  box-shadow: inset 2px 0 0 rgba(0, 0, 0, 0.25), 0 1px 0 rgba(0, 0, 0, 0.15);
+  font-family: var(--display); font-weight: 700; overflow: hidden;
+}
+.book-icon.small { width: 19px; height: 27px; font-size: 12px; margin-top: 1px; }
+.book-icon.medium { width: 88px; height: 128px; font-size: 44px; }
+.book-icon-band { position: absolute; left: 0; right: 0; top: 22%; height: 9%; opacity: 0.9; }
+.book-icon-letter { position: relative; margin-top: 14%; }
+.translators { color: var(--muted); font-style: italic; }
+.book-line { display: inline-flex; align-items: flex-start; gap: 10px; }
+
+/* ==========================================================================
+   The bookshelf (Browse). Spines stand on shelves; tap one to take it out.
+   ========================================================================== */
+.bookshelf { margin-top: 18px; }
+.shelf-row {
+  display: flex; align-items: flex-end; gap: 3px;
+  padding: 0 4px; margin-bottom: 26px; min-height: 160px;
+  border-bottom: 9px solid var(--shelf);
+  box-shadow: 0 6px 0 -2px var(--shelf-shadow);
+}
+.spine {
+  position: relative; flex: none; padding: 0; border: none; cursor: pointer;
+  border-radius: 2px 2px 0 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.10), inset -3px 0 0 rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s ease;
+  overflow: hidden;
+}
+/* Bands at the top and bottom of the spine, in the cover's second colour. */
+.spine::before, .spine::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--band); }
+.spine::before { top: 10px; }
+.spine::after { bottom: 26px; }
+.spine:hover { transform: translateY(-6px); }
+.spine:focus-visible { outline-offset: 3px; }
+.spine.pulling { transform: translateY(-48px); }
+.spine-title {
+  writing-mode: vertical-rl; flex: 1; padding: 18px 0 4px;
+  font: 700 13px/1.1 var(--display); letter-spacing: 0.02em;
+  max-height: calc(100% - 34px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.spine-author {
+  height: 22px; font-size: 10px; font-variant: small-caps; letter-spacing: 0.04em;
+  writing-mode: horizontal-tb; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; padding: 0 2px;
+}
+@media (prefers-reduced-motion: reduce) { .spine, .spine.pulling, .spine:hover { transition: none; transform: none; } }
+:root { --shelf: #8a6a45; --shelf-shadow: rgba(60, 40, 20, 0.25); }
+:root[data-theme='dark'] { --shelf: #4a3826; --shelf-shadow: rgba(0, 0, 0, 0.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --shelf: #4a3826; --shelf-shadow: rgba(0, 0, 0, 0.5); } }
+
+/* A book taken off the shelf. */
+.book-view { padding-top: 12px; }
+.book-head { display: flex; gap: 18px; align-items: flex-end; margin: 14px 0 6px; padding-bottom: 16px; border-bottom: 3px double var(--rule); }
+.book-cover { width: 92px; height: auto; max-height: 140px; object-fit: cover; box-shadow: 3px 4px 0 var(--line); flex: none; }
+.book-title { font: 900 26px/1.15 var(--display); margin: 0 0 6px; }
+.book-byline { margin: 0 0 6px; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.book-byline .link { color: var(--ink); align-self: flex-start; }
+
+/* ==========================================================================
+   Folders
+   ========================================================================== */
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip.add { border-style: dashed; color: var(--muted); }
+.new-folder { display: inline-flex; gap: 10px; align-items: baseline; }
+.new-folder input { border: none; border-bottom: 1px solid var(--rule); background: transparent; padding: 2px 2px; font-size: 16px; width: 150px; }
+.folder-picker { margin-top: 26px; }
+.folder-intro { margin-top: 18px; }
+.folder-name { font-size: 19px; }
+.new-folder-row { margin-top: 18px; }
+.new-folder-row .button { margin-top: 12px; }
+.folder-view { padding-top: 12px; }
+.folder-head { display: flex; gap: 12px; align-items: baseline; margin: 14px 0 4px; border-bottom: 3px double var(--rule); padding-bottom: 6px; }
+.folder-title { flex: 1; min-width: 0; border: none; background: transparent; font: 900 30px/1.15 var(--display); padding: 0; }
+.folder-head .button { margin-top: 0; }
+
+/* ==========================================================================
+   Notes: a dated thread, like comments in the margin.
+   ========================================================================== */
+.notes { margin-top: 28px; }
+.note-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.note { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+.note-date { font-size: 14px; color: var(--muted); font-variant: small-caps; letter-spacing: 0.05em; }
+.note-text { margin: 4px 0 0; white-space: pre-line; line-height: 1.5; }
+/* Struck out: blacked out like a censored line, but its length and date remain. */
+.note-text.redacted { color: var(--ink); background: var(--ink); letter-spacing: -0.05em; user-select: none; word-break: break-all; border-radius: 1px; opacity: 0.85; }
+.note-strike { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.note-confirm { display: block; font-size: 15px; margin-top: 6px; }
+.note-compose { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; }
+.note-compose textarea {
+  flex: 1; min-width: 0; resize: vertical; padding: 9px 11px;
+  border: 1px solid var(--line); background: var(--surface); font: 17px/1.45 var(--serif);
+}
+.note-compose .button { margin-top: 0; }
+.note-hint { margin: 6px 0 0; font-size: 13px; }
+
+/* ==========================================================================
+   Quotation of the Day: a boxed feature under the masthead.
+   ========================================================================== */
+.daily {
+  margin: 14px 0 4px; padding: 14px 16px 12px; cursor: pointer;
+  border: 1px solid var(--rule); outline: 1px solid var(--line); outline-offset: 3px;
+  background: var(--surface);
+}
+.daily:hover .daily-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.daily-label { text-align: center; font-variant: small-caps; letter-spacing: 0.12em; font-size: 15px; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 10px; }
+.daily-holiday { color: var(--muted); }
+.daily-title { font: 700 22px/1.2 var(--display); margin: 0 0 8px; }
+.daily-text { font-size: 20px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.daily-text::first-letter { float: left; font: 700 3.1em/0.8 var(--display); margin: 0.06em 0.08em 0 0; color: var(--accent); text-transform: uppercase; }
+.daily-source { margin-top: 10px; }
 .empty .button { font-style: normal; }
