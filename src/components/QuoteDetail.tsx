@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sourceLabel } from '../lib/books';
+import { addMark, removeMark, selectionOffsets } from '../lib/marks';
+import { MarkedText } from './MarkedText';
 import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
 import { locationLabel } from './QuoteCard';
@@ -17,6 +19,20 @@ export function QuoteDetail({ quote: q, book, onSave, onFilter }: Props) {
   const [subjects, setSubjects] = useState(initialSubjects);
   const [note, setNote] = useState(q.personalNote ?? '');
   const [saved, setSaved] = useState(false);
+
+  // ---- In-app highlights ("marks") ----
+  const textRef = useRef<HTMLQuoteElement>(null);
+  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
+  const [activeMark, setActiveMark] = useState<number | null>(null);
+  useEffect(() => {
+    const onChange = () => {
+      const s = textRef.current ? selectionOffsets(textRef.current, window.getSelection()) : null;
+      setSelection(s);
+      if (s) setActiveMark(null);
+    };
+    document.addEventListener('selectionchange', onChange);
+    return () => document.removeEventListener('selectionchange', onChange);
+  }, []);
 
   const autoCount = q.autoSubjects?.length ?? 0;
   const titleChanged = title.trim() !== (q.title ?? '');
@@ -55,7 +71,52 @@ export function QuoteDetail({ quote: q, book, onSave, onFilter }: Props) {
         <input className="title-input" value={title} placeholder="Untitled" onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
       </label>
 
-      <blockquote className="q-text large">{q.text}</blockquote>
+      <MarkedText
+        ref={textRef}
+        className="q-text large selectable"
+        text={q.text}
+        marks={q.marks}
+        activeMark={activeMark}
+        onMarkClick={(i) => {
+          window.getSelection()?.removeAllRanges();
+          setActiveMark((cur) => (cur === i ? null : i));
+        }}
+      />
+      {!q.marks.length && <p className="mark-hint">Select words in the quote to highlight them.</p>}
+
+      {(selection || activeMark !== null) && (
+        <div className="mark-bar" role="toolbar" aria-label="Highlight">
+          {selection ? (
+            <button
+              className="button"
+              // Keep the text selection alive while the button is pressed.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onSave(q.id, { marks: addMark(q.marks, q.text, selection.start, selection.end) });
+                window.getSelection()?.removeAllRanges();
+                setSelection(null);
+              }}
+            >
+              Highlight
+            </button>
+          ) : (
+            <>
+              <button
+                className="button"
+                onClick={() => {
+                  onSave(q.id, { marks: removeMark(q.marks, activeMark!) });
+                  setActiveMark(null);
+                }}
+              >
+                Remove highlight
+              </button>
+              <button className="button secondary" onClick={() => setActiveMark(null)}>
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       <p className="meta">
         <button className="link" onClick={() => onFilter({ bookId: q.bookId })}>{book?.title ?? 'Unknown book'}</button>

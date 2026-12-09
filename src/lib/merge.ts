@@ -1,3 +1,4 @@
+import { reanchorMarks } from './marks';
 import { dateValue, sameHighlight } from './similarity';
 import type { Book, Library, ParseResult, ParsedQuote, Quote } from './types';
 
@@ -41,6 +42,8 @@ function diff(q: Quote, p: ParsedQuote): Partial<Quote> {
       changes.autoSubjects = null;
       changes.embedding = null;
       changes.tagVersion = null;
+      // Keep my in-app highlights on the same words.
+      if (q.marks.length) changes.marks = reanchorMarks(q.marks, p.text);
     }
     if (p.page !== q.page) changes.page = p.page;
     if (p.locationStart !== q.locationStart) changes.locationStart = p.locationStart;
@@ -121,6 +124,7 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
         subjectsEdited: false,
         favorite: false,
         personalNote: null,
+        marks: [],
         createdAt: now,
         updatedAt: now,
       });

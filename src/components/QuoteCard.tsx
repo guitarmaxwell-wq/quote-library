@@ -1,4 +1,5 @@
 import { authorLabel, type Filters } from '../lib/query';
+import { MarkedText } from './MarkedText';
 import type { Book, Quote } from '../lib/types';
 
 export function locationLabel(q: Quote): string {
@@ -23,7 +24,7 @@ export function QuoteCard({ quote: q, book, onOpen, onFilter }: Props) {
         {q.favorite && <span className="fav" aria-label="Favorite">★ </span>}
         {q.title ?? 'Untitled'}
       </h2>
-      <blockquote className="q-text clamp">{q.text}</blockquote>
+      <MarkedText className="q-text clamp" text={q.text} marks={q.marks} />
       <div className="meta" onClick={(e) => e.stopPropagation()}>
         <button className="link" onClick={() => onFilter({ bookId: q.bookId })}>
           {book?.title ?? 'Unknown book'}

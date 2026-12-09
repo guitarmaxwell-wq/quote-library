@@ -21,6 +21,7 @@ function migrate(lib: Library): Library {
     if (q.autoSubjects === undefined) q.autoSubjects = null;
     if (q.embedding === undefined) q.embedding = null;
     if (q.tagVersion === undefined) q.tagVersion = null;
+    q.marks ??= [];
   }
   return lib;
 }

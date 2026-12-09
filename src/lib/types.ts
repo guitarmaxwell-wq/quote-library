@@ -1,3 +1,5 @@
+import type { Mark } from './marks';
+
 // ---- Parser output (pure data from My Clippings.txt) ----
 
 export interface ParsedBook {
@@ -88,6 +90,8 @@ export interface Quote {
   subjectsEdited: boolean;
   favorite: boolean;
   personalNote: string | null;
+  /** Passages I've highlighted within the quote in the app. */
+  marks: Mark[];
   createdAt: string;
   updatedAt: string;
 }

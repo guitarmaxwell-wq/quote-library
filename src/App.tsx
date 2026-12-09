@@ -11,6 +11,7 @@ import type { MergeResult } from './lib/merge';
 import { useHashRoute, navigate } from './lib/router';
 import { filterQuotes, type Filters, type SortKey } from './lib/query';
 import { useLibrary } from './lib/store';
+import { useTheme } from './lib/theme';
 import { autoTag, needsTagging } from './lib/embed/autoTag';
 import { embedTexts, onModelProgress } from './lib/embed/client';
 
@@ -34,6 +35,7 @@ function writeFlag(key: string, on: boolean) {
 export default function App() {
   const { lib, updateQuote, updateBook, applyTagging, combine, commitImport, reset } = useLibrary();
   const route = useHashRoute();
+  const { theme, cycle: cycleTheme } = useTheme();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<Filters>({});
   const [sort, setSort] = useState<SortKey>('newest');
@@ -218,6 +220,8 @@ export default function App() {
         untitledCount={untitled.length}
         onTitleUntitled={() => startTitling(untitled.map((q) => q.id))}
         queryVector={currentQueryVector}
+        theme={theme}
+        onTheme={cycleTheme}
       />
     );
   }

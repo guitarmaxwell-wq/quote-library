@@ -6,6 +6,13 @@
     <meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
     <title>Quote Library</title>
+    <script>
+      // Apply a chosen Morning/Night edition before the page paints, so it never flashes the other one.
+      try {
+        var t = localStorage.getItem('quote-library:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

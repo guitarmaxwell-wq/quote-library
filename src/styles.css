@@ -15,15 +15,32 @@
   --chip: #e7e0d1;
   --focus: #8c1c13;
   --danger: #a3261b;
+  --marker: rgba(238, 196, 64, 0.55);  /* highlighter pen on newsprint */
 
   --masthead: 'UnifrakturMaguntia', 'Old English Text MT', serif;
   --display: 'Playfair Display', 'Didot', 'Bodoni 72', Georgia, serif;
   --serif: 'EB Garamond', Garamond, 'Iowan Old Style', Georgia, serif;
   --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+/* Night edition: when chosen in the masthead, or by the device when set to Auto. */
+:root[data-theme='dark'] {
+  --bg: #14130f;
+  --surface: #1b1a16;
+  --ink: #ebe4d5;
+  --muted: #a1988a;
+  --line: #3b372f;
+  --rule: #ebe4d5;
+  --accent: #db7a62;
+  --chip: #24221d;
+  --focus: #db7a62;
+  --danger: #e0715f;
+  --marker: rgba(214, 160, 62, 0.38);
+  color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #14130f;
     --surface: #1b1a16;
     --ink: #ebe4d5;
@@ -34,6 +51,8 @@
     --chip: #24221d;
     --focus: #db7a62;
     --danger: #e0715f;
+    --marker: rgba(214, 160, 62, 0.38);
+    color-scheme: dark;
   }
 }
 
@@ -69,7 +88,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 /* ---- Masthead (library front page) ---- */
-.masthead { text-align: center; padding: 22px 0 0; }
+.masthead { position: relative; text-align: center; padding: 22px 0 0; }
+.edition-toggle {
+  display: block; margin: 0 0 6px auto;
+  background: none; border: none; padding: 4px 0;
+  color: var(--muted); cursor: pointer;
+  font-size: 14px; font-variant: small-caps; letter-spacing: 0.06em;
+}
+.edition-toggle::before { content: '◐ '; font-variant: normal; }
+.edition-toggle:hover { color: var(--accent); }
 .masthead-title {
   margin: 0;
   font: 400 clamp(38px, 11vw, 60px)/1.05 var(--masthead);
@@ -212,6 +239,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
   margin: 6px 0 10px;
   font-size: 18px; color: var(--muted); letter-spacing: 0;
 }
+/* My highlights inside a quote: a highlighter stroke across the lower part of the line. */
+mark.hl {
+  color: inherit;
+  background: linear-gradient(transparent 38%, var(--marker) 38%, var(--marker) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 1px;
+}
+.selectable mark.hl { cursor: pointer; }
+mark.hl.active { outline: 1px dashed var(--accent); outline-offset: 2px; }
+.mark-hint { margin: -6px 0 0; text-align: center; font-size: 15px; font-style: italic; color: var(--muted); }
+.mark-bar {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(70px + env(safe-area-inset-bottom));
+  display: flex; gap: 10px; z-index: 5;
+  padding: 8px; background: var(--bg);
+  border: 1px solid var(--rule);
+  box-shadow: 0 2px 0 var(--line);
+}
+.mark-bar .button { margin-top: 0; white-space: nowrap; }
 .field { display: block; margin: 20px 0 0; }
 .field > span { display: block; font-size: 15px; color: var(--muted); margin-bottom: 2px; }
 .field small { font-variant: normal; letter-spacing: 0; font-style: italic; }

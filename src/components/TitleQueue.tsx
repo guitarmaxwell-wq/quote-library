@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authorLabel } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
+import { MarkedText } from './MarkedText';
 import { locationLabel } from './QuoteCard';
 
 interface Props {
@@ -66,7 +67,7 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
       </div>
 
       <article className="queue-card">
-        <blockquote className="q-text large">{q.text}</blockquote>
+        <MarkedText className="q-text large" text={q.text} marks={q.marks} />
         <p className="meta">
           <em>{book?.title ?? 'Unknown book'}</em> · {authorLabel(book?.author ?? null)}
           {locationLabel(q) && <span className="loc"> · {locationLabel(q)}</span>}
