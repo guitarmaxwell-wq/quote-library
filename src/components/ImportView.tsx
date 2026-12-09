@@ -4,6 +4,7 @@ import { ConfirmButton } from './ConfirmButton';
 import { combineResults, parseImportFile } from '../lib/notebook';
 import { parseClippings } from '../lib/parser';
 import { authorLabel } from '../lib/query';
+import { signOut } from '../lib/supabase';
 import type { Library, ParseResult } from '../lib/types';
 
 interface Props {
@@ -13,6 +14,19 @@ interface Props {
   untaggedCount: number;
   tagging: boolean;
   onTag: () => void;
+  /** Signed-in account, or null when the library lives in this browser only. */
+  email: string | null;
+}
+
+/** Saves the whole library as a dated JSON file. */
+function downloadBackup(lib: Library) {
+  const data = { app: 'quote-library', version: 1, exportedAt: new Date().toISOString(), books: lib.books, quotes: lib.quotes };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `quote-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 interface Preview {
@@ -21,7 +35,7 @@ interface Preview {
   merge: MergeResult;
 }
 
-export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onTag }: Props) {
+export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onTag, email }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,19 +122,46 @@ export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onT
         </p>
       )}
 
-      <details className="danger">
-        <summary>Local data</summary>
-        <p className="muted">
-          {lib.quotes.length} quotes in {lib.books.length} books, stored in this browser for now.
+      <section className="section">
+        <h2 className="section-title">Your library</h2>
+        <p className="muted small">
+          {lib.quotes.length} quotes in {lib.books.length} books
+          {email ? (
+            <>
+              , saved to your account (<strong>{email}</strong>) and kept on this device for offline reading.
+            </>
+          ) : (
+            ', stored in this browser only.'
+          )}
         </p>
+        <div className="actions">
+          <button className="button secondary" disabled={!lib.quotes.length} onClick={() => downloadBackup(lib)}>
+            Download a backup
+          </button>
+          {email && (
+            <button className="button secondary" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          )}
+        </div>
+        <p className="muted small">
+          The backup is a single file with every book, quote, title, highlight and note. Keep one somewhere safe from
+          time to time.
+        </p>
+      </section>
+
+      <details className="danger">
+        <summary>Delete library</summary>
         <ConfirmButton
-          label="Clear local library"
+          label={email ? 'Delete everything in my account' : 'Clear local library'}
           danger
-          disabled={!lib.quotes.length}
+          disabled={!lib.quotes.length && !lib.books.length}
           message={
             <>
-              Delete all {lib.quotes.length} quotes and {lib.books.length} books stored in this browser, including your
-              titles and notes? This can't be undone. Your My Clippings.txt file isn't affected.
+              Delete all {lib.quotes.length} quotes and {lib.books.length} books
+              {email ? ' from your account, on every device' : ' stored in this browser'}, including your titles,
+              highlights and notes? This can't be undone. Download a backup first if you might want them back. Your
+              My Clippings.txt file isn't affected.
             </>
           }
           confirmLabel="Delete everything"

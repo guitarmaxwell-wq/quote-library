@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { combineBooks } from './books';
+import { diffLibraries, isEmptyDiff, loadLibrary, mergeLocalInto, pushDiff } from './cloud';
 import { applyMerge, type MergeResult } from './merge';
 import { bookKey } from './parser';
+import { supabase } from './supabase';
 import type { Book, Library, Quote } from './types';
 
-// Temporary local persistence until Supabase (build step 4).
-const KEY = 'quote-library:v1';
+/** Library kept only in this browser (before accounts, or when Supabase isn't configured). */
+const LOCAL_KEY = 'quote-library:v1';
+/** A copy of the account's library on this device: opens instantly and stays readable offline. */
+const cacheKey = (userId: string) => `quote-library:cache:${userId}`;
+const EMPTY: Library = { books: [], quotes: [] };
 
 /** Bring data saved by older versions of the app up to the current shape. */
 function migrate(lib: Library): Library {
@@ -26,27 +31,120 @@ function migrate(lib: Library): Library {
   return lib;
 }
 
-function load(): Library {
+function read(key: string): Library | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return migrate(JSON.parse(raw) as Library);
+    const raw = localStorage.getItem(key);
+    return raw ? migrate(JSON.parse(raw) as Library) : null;
   } catch {
-    /* ignore */
+    return null;
   }
-  return { books: [], quotes: [] };
 }
 
-export function useLibrary() {
-  const [lib, setLib] = useState<Library>(load);
+function write(key: string, lib: Library) {
+  try {
+    localStorage.setItem(key, JSON.stringify(lib));
+  } catch {
+    /* storage full or blocked: the account still has everything */
+  }
+}
+
+export type SyncState =
+  | { state: 'local' } //    no account: this browser only
+  | { state: 'loading' } //  fetching the account's library
+  | { state: 'saved' }
+  | { state: 'saving' }
+  | { state: 'error'; message: string } // the last save failed; changes are kept and retried
+  | { state: 'offline'; message: string }; // couldn't load; showing this device's copy, read-only to the account
+
+/**
+ * The library and everything that changes it. Signed in, changes save to Supabase automatically
+ * (shortly after each change) and a copy is kept on the device; without Supabase configured,
+ * everything stays in this browser as before.
+ */
+export function useLibrary(userId: string | null) {
+  const cloud = !!supabase && !!userId;
+  const [lib, setLib] = useState<Library>(() => (userId ? read(cacheKey(userId)) : read(LOCAL_KEY)) ?? EMPTY);
+  const [sync, setSync] = useState<SyncState>(cloud ? { state: 'loading' } : { state: 'local' });
+  const [legacy, setLegacy] = useState<Library | null>(() => (cloud ? read(LOCAL_KEY) : null));
+
+  // The last library state the account is known to have. Pushes send the difference from it.
+  const saved = useRef<Library | null>(null);
+  const current = useRef(lib);
+  current.current = lib;
+  const pushing = useRef(false);
+
+  // ---- Load the account's library when signing in (or switching accounts) ----
+  const load = useCallback(async () => {
+    if (!supabase || !userId) return;
+    setSync({ state: 'loading' });
+    try {
+      const fromAccount = await loadLibrary(supabase);
+      saved.current = fromAccount;
+      setLib(fromAccount);
+      setSync({ state: 'saved' });
+    } catch (e) {
+      // Keep showing this device's copy; nothing is pushed until the account has loaded,
+      // so an old copy can never overwrite or delete newer data.
+      saved.current = null;
+      setSync({ state: 'offline', message: e instanceof Error ? e.message : String(e) });
+    }
+  }, [userId]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(lib));
-    } catch {
-      /* ignore */
+    if (!cloud || !userId) {
+      saved.current = null;
+      setSync({ state: 'local' });
+      setLib(read(LOCAL_KEY) ?? EMPTY);
+      return;
     }
-  }, [lib]);
+    setLib(read(cacheKey(userId)) ?? EMPTY);
+    setLegacy(read(LOCAL_KEY));
+    void load();
+  }, [cloud, userId, load]);
 
+  // ---- Save changes ----
+  const push = useCallback(async () => {
+    if (!supabase || !saved.current || pushing.current) return;
+    const target = current.current;
+    const diff = diffLibraries(saved.current, target);
+    if (isEmptyDiff(diff)) {
+      setSync((s) => (s.state === 'saving' || s.state === 'error' ? { state: 'saved' } : s));
+      return;
+    }
+    pushing.current = true;
+    setSync({ state: 'saving' });
+    try {
+      await pushDiff(supabase, diff);
+      saved.current = target;
+      setSync({ state: 'saved' });
+    } catch (e) {
+      setSync({ state: 'error', message: e instanceof Error ? e.message : String(e) });
+      return;
+    } finally {
+      pushing.current = false;
+    }
+    if (current.current !== target) void push(); // more changes arrived while saving
+  }, []);
+
+  useEffect(() => {
+    if (userId) write(cacheKey(userId), lib);
+    else if (!supabase) write(LOCAL_KEY, lib);
+    if (!cloud) return;
+    const t = setTimeout(() => void push(), 600);
+    return () => clearTimeout(t);
+  }, [lib, cloud, userId, push]);
+
+  // Coming back online: finish loading, or send what's waiting.
+  useEffect(() => {
+    if (!cloud) return;
+    const on = () => void (saved.current ? push() : load());
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [cloud, push, load]);
+
+  const retry = useCallback(() => void (saved.current ? push() : load()), [push, load]);
+
+  // ---- Changes ----
   const updateQuote = useCallback((id: string, patch: Partial<Quote>) => {
     const updatedAt = new Date().toISOString();
     setLib((l) => ({ ...l, quotes: l.quotes.map((q) => (q.id === id ? { ...q, ...patch, updatedAt } : q)) }));
@@ -77,7 +175,38 @@ export function useLibrary() {
     (m: MergeResult, hideBookIds: ReadonlySet<string>) => setLib((l) => applyMerge(l, m, hideBookIds)),
     [],
   );
-  const reset = useCallback(() => setLib({ books: [], quotes: [] }), []);
 
-  return { lib, updateQuote, updateBook, applyTagging, combine, commitImport, reset };
+  /** Deletes the whole library (in the account too, when signed in). */
+  const reset = useCallback(() => setLib(EMPTY), []);
+
+  /** Moves quotes kept only in this browser (from before accounts) into the account. */
+  const moveLocalIntoAccount = useCallback(() => {
+    const local = read(LOCAL_KEY);
+    if (!local) return;
+    setLib((l) => mergeLocalInto(l, local));
+    try {
+      // Kept under another name rather than deleted, just in case.
+      localStorage.setItem(`${LOCAL_KEY}:moved-${new Date().toISOString().slice(0, 10)}`, localStorage.getItem(LOCAL_KEY) ?? '');
+      localStorage.removeItem(LOCAL_KEY);
+    } catch {
+      /* ignore */
+    }
+    setLegacy(null);
+  }, []);
+
+  const legacyCount = legacy?.quotes.length ?? 0;
+  return {
+    lib,
+    sync,
+    retry,
+    canEdit: !cloud || sync.state !== 'offline',
+    legacyCount: sync.state === 'saved' || sync.state === 'saving' || sync.state === 'error' ? legacyCount : 0,
+    moveLocalIntoAccount,
+    updateQuote,
+    updateBook,
+    applyTagging,
+    combine,
+    commitImport,
+    reset,
+  };
 }

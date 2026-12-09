@@ -11,6 +11,8 @@ import type { MergeResult } from './lib/merge';
 import { useHashRoute, navigate } from './lib/router';
 import { filterQuotes, type Filters, type SortKey } from './lib/query';
 import { useLibrary } from './lib/store';
+import { supabase, useSession } from './lib/supabase';
+import { SignIn } from './components/SignIn';
 import { useTheme } from './lib/theme';
 import { autoTag, needsTagging } from './lib/embed/autoTag';
 import { embedTexts, onModelProgress } from './lib/embed/client';
@@ -32,8 +34,18 @@ function writeFlag(key: string, on: boolean) {
   }
 }
 
+/** Signed in (or no Supabase configured): the library. Signed out: the sign-in page. */
 export default function App() {
-  const { lib, updateQuote, updateBook, applyTagging, combine, commitImport, reset } = useLibrary();
+  const { session, linkError } = useSession();
+  if (supabase && session === undefined) return <p className="empty">Opening the library…</p>;
+  if (supabase && !session) return <SignIn linkError={linkError} />;
+  const userId = session?.user.id ?? null;
+  return <LibraryApp key={userId ?? 'local'} userId={userId} email={session?.user.email ?? null} />;
+}
+
+function LibraryApp({ userId, email }: { userId: string | null; email: string | null }) {
+  const { lib, sync, retry, legacyCount, moveLocalIntoAccount, updateQuote, updateBook, applyTagging, combine, commitImport, reset } =
+    useLibrary(userId);
   const route = useHashRoute();
   const { theme, cycle: cycleTheme } = useTheme();
   const [query, setQuery] = useState('');
@@ -77,12 +89,16 @@ export default function App() {
     [],
   );
 
-  // If tagging was interrupted (tab closed, page reloaded), pick it up again on the next load.
+  // If tagging was interrupted (tab closed, page reloaded), pick it up again once the library has
+  // loaded (from the account, or from this browser).
+  const resumeChecked = useRef(false);
+  const libraryReady = sync.state === 'saved' || sync.state === 'local';
   useEffect(() => {
+    if (!libraryReady || resumeChecked.current) return;
+    resumeChecked.current = true;
     if (readFlag(TAGGING_PENDING) && untagged.length) setTagRun((n) => n + 1);
-    // Only on first load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [libraryReady]);
 
   useEffect(() => {
     if (!tagRun || tagging.current || !untagged.length) return;
@@ -199,6 +215,7 @@ export default function App() {
         untaggedCount={untagged.length}
         tagging={!!tagStatus?.running}
         onTag={() => setTagRun((n) => n + 1)}
+        email={email}
       />
     );
   } else if (route.startsWith('/browse')) {
@@ -232,9 +249,36 @@ export default function App() {
       : route === '/import'
         ? 'import'
         : 'library';
+  const firstLoad = sync.state === 'loading' && !lib.quotes.length && !lib.books.length;
   return (
     <>
-      <main className="page">{page}</main>
+      {legacyCount > 0 && (
+        <div className="notice-bar">
+          <span>
+            {legacyCount} {legacyCount === 1 ? 'quote is' : 'quotes are'} saved only in this browser.
+          </span>
+          <button className="link" onClick={moveLocalIntoAccount}>
+            Move to my account
+          </button>
+        </div>
+      )}
+      <main className="page">{firstLoad ? <p className="empty">Fetching your library…</p> : page}</main>
+      {(sync.state === 'saving' || sync.state === 'error' || sync.state === 'offline') && !tagStatus && (
+        <div className={sync.state === 'saving' ? 'tag-status quiet' : 'tag-status error'} role="status">
+          {sync.state === 'saving' && <span>Saving…</span>}
+          {sync.state === 'error' && <span>Couldn't save your latest changes. They're kept on this device.</span>}
+          {sync.state === 'offline' && (
+            <span>Can't reach your account. Showing the copy on this device; changes made now won't be saved.</span>
+          )}
+          {sync.state !== 'saving' && (
+            <span className="tag-status-actions">
+              <button className="link" onClick={retry}>
+                Retry
+              </button>
+            </span>
+          )}
+        </div>
+      )}
       {tagStatus && (
         <div className={tagStatus.error ? 'tag-status error' : 'tag-status'} role="status">
           {tagStatus.running && tagStatus.download !== undefined && (

@@ -378,6 +378,21 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
   font-size: 15px; z-index: 3;
 }
 .tag-status.error { background: var(--danger); color: #fff; }
+.tag-status.quiet { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+
+/* ---- Account ---- */
+.notice-bar {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; align-items: baseline;
+  padding: 7px 16px; background: var(--ink); color: var(--bg);
+  font-size: 15px; font-variant: small-caps; letter-spacing: 0.05em;
+}
+.notice-bar .link { color: inherit; text-decoration: underline; font-size: inherit; font-variant: inherit; }
+.signin { max-width: 480px; margin: 0 auto; padding: 0 18px 40px; }
+.signin .dateline { justify-content: center; }
+.signin-body { padding-top: 26px; }
+.signin-head { font: 700 28px/1.2 var(--display); margin: 0 0 6px; }
+.signin-alt { margin-top: 18px; }
+.signin-alt .link:disabled { color: var(--muted); cursor: default; text-decoration: none; }
 .tag-status .link { color: inherit; text-decoration: underline; font-size: inherit; }
 .tag-status-actions { display: inline-flex; gap: 12px; }
 .tag-note { margin-top: 16px; }
