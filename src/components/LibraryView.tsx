@@ -53,30 +53,35 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
 
   if (!lib.quotes.length && totalQuotes > 0) {
     return (
-      <div className="empty">
-        <h1 className="brand">Quote Library</h1>
-        <p>All your books are hidden.</p>
-        <a className="button" href="#/books">Choose books to show</a>
-      </div>
+      <>
+        <Masthead count={0} />
+        <div className="empty">
+          <p>All your books are hidden.</p>
+          <a className="button" href="#/books">Choose books to show</a>
+        </div>
+      </>
     );
   }
 
   if (!lib.quotes.length) {
     return (
-      <div className="empty">
-        <h1 className="brand">Quote Library</h1>
-        <p>No quotes yet.</p>
-        <a className="button" href="#/import">Import My Clippings.txt</a>
-      </div>
+      <>
+        <Masthead count={0} />
+        <div className="empty">
+          <p>No quotations yet. The presses await.</p>
+          <a className="button" href="#/import">Import highlights</a>
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      <Masthead count={lib.quotes.length} />
       <header className="search-bar">
         <input
           type="search"
-          placeholder="Search by word, theme, book or author"
+          placeholder="Search the archive — a word, a theme, a book…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search"
@@ -138,6 +143,24 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
         </>
       )}
     </>
+  );
+}
+
+/** Newspaper-style nameplate with a dateline: "Vol. I · Tuesday, December 8, 2026 · 92 Quotations". */
+function Masthead({ count }: { count: number }) {
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return (
+    <div className="masthead">
+      <h1 className="masthead-title">The Quote Library</h1>
+      <p className="masthead-motto">All the passages fit to keep</p>
+      <div className="dateline">
+        <span>Vol. I</span>
+        <span>{today}</span>
+        <span>
+          {count} {count === 1 ? 'Quotation' : 'Quotations'}
+        </span>
+      </div>
+    </div>
   );
 }
 

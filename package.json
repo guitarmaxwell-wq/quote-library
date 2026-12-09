@@ -16,6 +16,9 @@
     "tune-search": "vite-node scripts/tune-search.ts"
   },
   "dependencies": {
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/unifrakturmaguntia": "^5.3.1",
     "@huggingface/transformers": "^4.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
