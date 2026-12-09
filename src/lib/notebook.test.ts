@@ -1,0 +1,105 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { applyMerge, mergeImport } from './merge';
+import { combineResults, isNotebookHtml, notebookAuthors, parseImportFile, parseNotebookHtml } from './notebook';
+import { bookKey, parseClippings } from './parser';
+import type { Library } from './types';
+
+const html = readFileSync('fixtures/sample-notebook.html', 'utf8');
+const AK = bookKey("Anna Karenina (Oprah's Book Club)", 'Leo Tolstoy');
+
+describe('parseNotebookHtml', () => {
+  const r = parseNotebookHtml(html);
+
+  it('reads the selected book', () => {
+    expect(r.books).toEqual([{ key: AK, title: "Anna Karenina (Oprah's Book Club)", author: 'Leo Tolstoy' }]);
+  });
+
+  it('reads highlights, notes, locations and pages', () => {
+    const [first, second] = r.quotes.filter((q) => !q.orphan);
+    expect(first).toMatchObject({
+      text: 'Happy families are all alike; every unhappy family is unhappy in its own way.',
+      title: 'Unhappy Families',
+      subjects: ['family', 'happiness'],
+      locationStart: 98,
+      locationEnd: 98,
+      highlightedAt: null,
+    });
+    expect(second).toMatchObject({ locationStart: 1204, page: '12', title: null, kindleNoteRaw: null });
+  });
+
+  it('keeps a note without a highlight as a flagged orphan', () => {
+    expect(r.orphanNotes).toHaveLength(1);
+    expect(r.orphanNotes[0]).toMatchObject({ text: 'Come back to the mowing chapter #reread', subjects: ['reread'], locationStart: 2500 });
+  });
+
+  it('reads the real page layout: label line, colon in the title, translators', () => {
+    const real = parseNotebookHtml(`
+      <div class="a-row a-spacing-base"><div class="a-column a-span5">
+        <p class="a-spacing-small a-size-mini a-color-base kp-notebook-selectable kp-notebook-metadata a-text-bold a-text-caps">Your Kindle Notes For:</p>
+        <h3 class="a-spacing-top-small a-color-base kp-notebook-selectable kp-notebook-metadata">Anna Karenina (Oprah's Book Club): (Penguin Classics Deluxe Edition)</h3>
+        <p class="a-spacing-none a-spacing-top-micro a-size-base a-color-secondary kp-notebook-selectable kp-notebook-metadata">Leo Tolstoy, Richard Pevear, and Larissa Volokhonsky</p>
+      </div></div>
+      <span id="kp-notebook-annotation-count">2&nbsp;Highlights | 0&nbsp;Notes</span>
+      <div id="kp-notebook-annotations">
+        <div class="a-row a-spacing-base"><div class="a-row"><input type="hidden" value="4957" id="kp-annotation-location">
+          <span id="annotationHighlightHeader">Yellow highlight | Page:&nbsp;224</span></div>
+          <div class="a-row a-spacing-top-medium"><div class="a-column a-span10 a-spacing-small">
+            <div class="a-row kp-notebook-highlight"><span id="highlight">From Varenka she understood…</span></div>
+            <div class="a-row a-spacing-top-base kp-notebook-note aok-hidden"><span id="note"></span></div>
+          </div></div>
+        </div>
+      </div>`);
+    expect(real.books[0]).toMatchObject({
+      title: "Anna Karenina (Oprah's Book Club) (Penguin Classics Deluxe Edition)",
+      author: 'Leo Tolstoy, Richard Pevear, Larissa Volokhonsky',
+    });
+    expect(real.quotes[0]).toMatchObject({ locationStart: 4957, page: '224', title: null });
+    // The header says 2 highlights but only 1 was on the saved page.
+    expect(real.warnings?.[0]).toMatch(/lists 2 highlights but only 1/);
+  });
+
+  it('reports an unrecognized page as malformed', () => {
+    const bad = parseNotebookHtml('<html><body><p>Sign in</p></body></html>');
+    expect(bad.quotes).toHaveLength(0);
+    expect(bad.skipped.malformed).toBe(1);
+  });
+});
+
+describe('picking files', () => {
+  it('gives the same book key as My Clippings.txt for the same edition', () => {
+    const clip = parseClippings(
+      "Anna Karenina (Oprah's Book Club) (Penguin Classics Deluxe Edition) (Tolstoy, Leo; Pevear, Richard; Volokhonsky, Larissa)\n- Your Highlight on page 224 | Location 4957-4958 | Added on Monday, January 5, 2026 9:00:00 AM\n\nFrom Varenka she understood…\n==========\n",
+    );
+    expect(notebookAuthors('Leo Tolstoy, Richard Pevear, and Larissa Volokhonsky')).toBe(clip.books[0].author);
+  });
+
+  it('detects notebook pages vs clippings', () => {
+    expect(isNotebookHtml(html)).toBe(true);
+    expect(isNotebookHtml('Book (A)\n- Your Highlight')).toBe(false);
+    expect(parseImportFile(html, parseClippings).books[0].key).toBe(AK);
+  });
+
+  it('a highlight in both My Clippings.txt and the notebook is kept once, with the dated version', () => {
+    const clip = parseClippings(
+      "Anna Karenina (Oprah's Book Club) (Tolstoy, Leo)\n- Your Highlight on page 1 | Location 98-99 | Added on Monday, January 5, 2026 9:00:00 AM\n\nHappy families are all alike; every unhappy family is unhappy in its own way.\n==========\n",
+    );
+    const both = combineResults([clip, parseNotebookHtml(html)]);
+    const happy = both.quotes.filter((q) => q.text.startsWith('Happy families'));
+    expect(happy).toHaveLength(1);
+    expect(happy[0].highlightedAt).not.toBeNull(); // from the clippings file
+    expect(happy[0].title).toBe('Unhappy Families'); // note filled in from the notebook
+    expect(both.skipped.duplicates).toBe(1);
+  });
+
+  it('importing the same notebook page twice changes nothing', () => {
+    const empty: Library = { books: [], quotes: [] };
+    const first = mergeImport(empty, parseNotebookHtml(html));
+    const lib = applyMerge(empty, first);
+    const second = mergeImport(lib, parseNotebookHtml(html));
+    expect(second.inserts).toHaveLength(0);
+    expect(second.updates).toHaveLength(0);
+    expect(second.unchanged).toBe(3);
+  });
+});

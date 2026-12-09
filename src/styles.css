@@ -219,6 +219,10 @@ code { font-size: 0.9em; background: var(--chip); padding: 1px 5px; border-radiu
 .tag-status .link { color: var(--bg); text-decoration: underline; font-size: 13px; }
 .tag-status-actions { display: inline-flex; gap: 12px; }
 .tag-note { margin-top: 16px; }
+.warning { color: #b9770e; margin: 10px 0 0; }
+.help { margin: 4px 0 4px; }
+.help summary { cursor: pointer; font-size: 14px; color: var(--accent); }
+.help ol { padding-left: 20px; margin: 8px 0; line-height: 1.6; }
 .related-heading {
   margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--line);
   font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;

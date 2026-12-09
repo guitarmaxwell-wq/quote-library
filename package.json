@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "check-real": "vite-node scripts/check-real.ts",
+    "check-notebook": "vite-node scripts/check-notebook.ts",
     "tune-themes": "vite-node scripts/tune-themes.ts",
     "tune-search": "vite-node scripts/tune-search.ts"
   },
@@ -24,6 +25,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-node": "^6.0.0",

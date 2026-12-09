@@ -41,6 +41,8 @@ export interface ParseResult {
   skipped: SkippedCounts;
   /** Subset of `quotes` that are orphan notes, for the import preview. */
   orphanNotes: ParsedQuote[];
+  /** Problems worth showing in the import preview (e.g. a notebook page saved before all highlights loaded). */
+  warnings?: string[];
 }
 
 // ---- Stored library (mirrors the planned Supabase schema, camelCased) ----

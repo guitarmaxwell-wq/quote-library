@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { mergeImport, type MergeResult } from '../lib/merge';
 import { ConfirmButton } from './ConfirmButton';
+import { combineResults, parseImportFile } from '../lib/notebook';
 import { parseClippings } from '../lib/parser';
 import { authorLabel } from '../lib/query';
 import type { Library, ParseResult } from '../lib/types';
@@ -24,12 +25,29 @@ export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onT
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
+  const onFiles = async (list: FileList | null) => {
+    const files = list ? [...list] : [];
+    if (!files.length) return;
     setError(null);
     try {
-      const parsed = parseClippings(await file.text());
-      setPreview({ fileName: file.name, parsed, merge: mergeImport(lib, parsed) });
+      const results: ParseResult[] = [];
+      const unreadable: string[] = [];
+      // My Clippings.txt first, so its dated highlights win over the same ones from notebook pages.
+      const ordered = [...files].sort((a, b) => Number(/\.html?$/i.test(a.name)) - Number(/\.html?$/i.test(b.name)));
+      for (const f of ordered) {
+        const r = parseImportFile(await f.text(), parseClippings);
+        if (!r.quotes.length && r.skipped.malformed) unreadable.push(f.name);
+        results.push(r);
+      }
+      if (unreadable.length === files.length) {
+        setError(
+          `Couldn't find highlights in ${unreadable.join(', ')}. Choose My Clippings.txt, or a notebook page saved as "Webpage, HTML only".`,
+        );
+        return;
+      }
+      const parsed = combineResults(results);
+      const fileName = files.length === 1 ? files[0].name : `${files.length} files`;
+      setPreview({ fileName, parsed, merge: mergeImport(lib, parsed) });
     } catch (e) {
       setError(String(e));
     }
@@ -45,13 +63,29 @@ export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onT
     <div className="import">
       <h1 className="page-title">Import</h1>
       <p className="muted">
-        Plug in your Kindle and choose <code>documents/My Clippings.txt</code>. It's read on this device; nothing is
-        saved until you confirm.
+        Choose <code>documents/My Clippings.txt</code> from your Kindle, and/or Amazon notebook pages. Files are read on
+        this device; nothing is saved until you confirm.
       </p>
+      <details className="help">
+        <summary>Saving a notebook page</summary>
+        <ol className="muted small">
+          <li>Open read.amazon.com/notebook and select a book on the left.</li>
+          <li>Press Ctrl+S (Cmd+S on a Mac) and save as <strong>Webpage, HTML only</strong>.</li>
+          <li>Repeat for each book, then choose all the saved pages here at once.</li>
+        </ol>
+      </details>
 
       <label className="button file">
-        Choose file…
-        <input type="file" accept=".txt,text/plain" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+        Choose files…
+        <input
+          type="file"
+          multiple
+          accept=".txt,.html,.htm,text/plain,text/html"
+          onChange={(e) => {
+            onFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
       </label>
       {error && <p className="error">{error}</p>}
 
@@ -143,6 +177,11 @@ function PreviewPanel({
           {s.malformed ? ` · ${s.malformed} unreadable` : ''}
         </p>
       )}
+      {(parsed.warnings ?? []).map((w) => (
+        <p key={w} className="warning small">
+          {w}
+        </p>
+      ))}
       {intoHidden > 0 && (
         <p className="muted small">
           {intoHidden} of the new quotes are in hidden books. They'll be saved but won't appear in your library.
