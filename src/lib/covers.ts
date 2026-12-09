@@ -33,6 +33,17 @@ export async function findOpenLibraryCover(title: string, author: string | null)
 
 const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const saturation = ({ r, g, b }: { r: number; g: number; b: number }) => {
+  const max = Math.max(r, g, b);
+  return max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
+};
+const hueOf = ({ r, g, b }: { r: number; g: number; b: number }) => {
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+};
 
 /**
  * The cover's main colour and a contrasting one (for spine text/bands), from a small sample of
@@ -66,13 +77,33 @@ export function coverColors(url: string): Promise<string[] | null> {
           bk.b += b;
           buckets.set(key, bk);
         }
+        const total = w * h;
         const colors = [...buckets.values()]
           .sort((a, b) => b.n - a.n)
-          .map((bk) => ({ r: bk.r / bk.n, g: bk.g / bk.n, b: bk.b / bk.n }));
+          .map((bk) => ({ r: bk.r / bk.n, g: bk.g / bk.n, b: bk.b / bk.n, share: bk.n / total }));
         const main = colors[0];
-        // The most common colour that stands apart from the main one.
         const dist = (a: typeof main, b: typeof main) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+        // The accent: the cover's colour, if it has one (the lavender flowers on a black-and-white
+        // photo). Tinted pixels are grouped by hue, since a soft colour spreads over many shades;
+        // the biggest hue group covering at least 2.5% of the cover wins. Otherwise the most common
+        // colour that stands apart from the main one.
+        const hues = new Map<number, { n: number; r: number; g: number; b: number }>();
+        for (let i = 0; i < px.length; i += 4) {
+          const p = { r: px[i], g: px[i + 1], b: px[i + 2] };
+          if (Math.max(p.r, p.g, p.b) < 40 || saturation(p) < 0.15) continue;
+          const bin = Math.round(hueOf(p) / 30) % 12;
+          const hb = hues.get(bin) ?? { n: 0, r: 0, g: 0, b: 0 };
+          hb.n++;
+          hb.r += p.r;
+          hb.g += p.g;
+          hb.b += p.b;
+          hues.set(bin, hb);
+        }
+        const tint = [...hues.values()].sort((a, b) => b.n - a.n)[0];
+        const accentColor = tint && tint.n / total >= 0.025 ? { r: tint.r / tint.n, g: tint.g / tint.n, b: tint.b / tint.n, share: 0 } : null;
+        const accent = accentColor && dist(accentColor, main) > 50 ? accentColor : null;
         const second =
+          accent ??
           colors.find((c) => dist(c, main) > 90) ??
           (lum(main.r, main.g, main.b) > 128 ? { r: 28, g: 26, b: 23 } : { r: 240, g: 234, b: 220 });
         resolve([hex(main.r, main.g, main.b), hex(second.r, second.g, second.b)]);

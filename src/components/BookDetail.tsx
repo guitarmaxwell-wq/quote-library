@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { sourceLabel } from '../lib/books';
 import { ConfirmButton } from './ConfirmButton';
+import { BookIcon } from './BookIcon';
 import { authorLabel, type Filters } from '../lib/query';
 import { splitNames } from '../lib/authors';
 import type { BookPatch } from '../lib/store';
@@ -12,6 +13,52 @@ interface Props {
   onUpdateBook: (id: string, patch: BookPatch) => void;
   onCombine: (keepId: string, mergeId: string) => void;
   onShow: (f: Filters) => void;
+}
+
+/** The book's cover: shows it, and lets me paste the right edition's image or look one up again. */
+function CoverSection({ book, onUpdateBook }: { book: Book; onUpdateBook: Props['onUpdateBook'] }) {
+  const [link, setLink] = useState('');
+  const url = link.trim();
+  const valid = /^https:\/\/\S+$/i.test(url);
+  return (
+    <section className="section">
+      <h2 className="section-title">Cover</h2>
+      <div className="cover-edit">
+        <BookIcon book={book} size="medium" />
+        <div className="cover-edit-form">
+          <p className="muted small">
+            Wrong edition? On Amazon or Goodreads, right-click (or long-press) the cover and copy the image
+            address, then paste it here.
+          </p>
+          <input
+            value={link}
+            inputMode="url"
+            placeholder="https://…jpg"
+            aria-label="Cover image address"
+            onChange={(e) => setLink(e.target.value)}
+          />
+          <div className="cover-edit-buttons">
+            <button
+              className="button"
+              disabled={!valid}
+              onClick={() => {
+                onUpdateBook(book.id, { coverUrl: url, coverColors: null, coverCheckedAt: new Date().toISOString() });
+                setLink('');
+              }}
+            >
+              Use this cover
+            </button>
+            <button
+              className="link"
+              onClick={() => onUpdateBook(book.id, { coverUrl: null, coverColors: null, coverCheckedAt: null })}
+            >
+              Look it up again
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props) {
@@ -83,6 +130,8 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props
           <small className="muted"> {book.hidden ? '— hidden; quotes are kept' : ''}</small>
         </span>
       </label>
+
+      <CoverSection book={book} onUpdateBook={onUpdateBook} />
 
       <section className="section">
         <h2 className="section-title">Combine editions</h2>

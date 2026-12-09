@@ -457,6 +457,11 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 }
 .book-icon.small { width: 19px; height: 27px; font-size: 12px; margin-top: 1px; }
 .book-icon.medium { width: 88px; height: 128px; font-size: 44px; }
+.cover-edit { display: flex; gap: 16px; align-items: flex-start; }
+.cover-edit-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cover-edit-form p { margin: 0; }
+.cover-edit-buttons { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.book-icon-img { display: block; object-fit: cover; background: var(--rule); }
 .book-icon-band { position: absolute; left: 0; right: 0; top: 22%; height: 9%; opacity: 0.9; }
 .book-icon-letter { position: relative; margin-top: 14%; }
 .translators { color: var(--muted); font-style: italic; }

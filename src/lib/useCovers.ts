@@ -16,8 +16,9 @@ export function useCoverFinder(books: Book[], updateBook: (id: string, patch: Bo
 
   useEffect(() => {
     if (!enabled || running.current) return;
+    const key = (b: Book) => `${b.id}|${b.coverUrl ?? ''}|${b.coverCheckedAt ?? ''}`;
     const due = (b: Book) =>
-      !tried.current.has(b.id) &&
+      !tried.current.has(key(b)) &&
       ((!b.coverUrl && (!b.coverCheckedAt || Date.now() - Date.parse(b.coverCheckedAt) > RETRY_AFTER_MS)) ||
         (b.coverUrl && b.coverColors === null));
     const queue = books.filter(due);
@@ -25,7 +26,7 @@ export function useCoverFinder(books: Book[], updateBook: (id: string, patch: Bo
     running.current = true;
     void (async () => {
       for (const b of queue) {
-        tried.current.add(b.id);
+        tried.current.add(key(b));
         try {
           let url = b.coverUrl;
           if (!url) {
@@ -35,7 +36,7 @@ export function useCoverFinder(books: Book[], updateBook: (id: string, patch: Bo
           if (url) updateBook(b.id, { coverColors: (await coverColors(url)) ?? [] });
         } catch {
           // Offline or the lookup failed: try again on a later visit.
-          tried.current.delete(b.id);
+          tried.current.delete(key(b));
           break;
         }
       }

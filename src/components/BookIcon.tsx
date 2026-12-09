@@ -1,11 +1,27 @@
+import { useState } from 'react';
 import { colorsOf, inkOn } from '../lib/covers';
 import type { Book } from '../lib/types';
 
 /**
- * A tiny simplified book cover in the cover's own colours: a coloured board, a band in the
- * second colour, and the title's first letter.
+ * A small book cover. When the book has a cover image it's a miniature of the real cover;
+ * otherwise a stand-in in the book's colours: a coloured board, a band and the title's first letter.
  */
 export function BookIcon({ book, size = 'small' }: { book: Book; size?: 'small' | 'medium' }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (book.coverUrl && broken !== book.coverUrl) {
+    return (
+      <img
+        className={`book-icon book-icon-img ${size}`}
+        src={book.coverUrl}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        title={book.title}
+        onError={() => setBroken(book.coverUrl)}
+      />
+    );
+  }
   const [main, second] = colorsOf(book);
   const letter = book.title.replace(/^(the|a|an)\s+/i, '').trim().charAt(0).toUpperCase() || '·';
   return (
