@@ -577,3 +577,14 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .final-thoughts { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; padding: 14px 16px 6px; margin-top: 26px; }
 .final-thoughts .note-text { font-size: 1.12em; line-height: 1.55; }
 .book-quotes-title { margin-top: 30px; }
+
+/* Book page: when I finished the book. */
+.finished { margin: 4px 0 8px; }
+.finished-line { margin: 0; font-size: 0.95em; }
+.finished-mark { color: var(--accent); font-weight: 700; }
+.finished-add { font-size: 0.95em; }
+.finished-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--rule); }
+.finished-list { margin: 0; }
+.finished-input { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.finished-input input { font: inherit; padding: 4px 6px; }
+.finished-buttons { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

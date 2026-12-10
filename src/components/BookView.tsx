@@ -8,6 +8,8 @@ import { shortTitle, titleExtras } from '../lib/titles';
 import { BookIcon } from './BookIcon';
 import { QuoteCard } from './QuoteCard';
 import { NotesThread, addNote, strikeNote } from './NotesThread';
+import { FinishedDates } from './FinishedDates';
+import { dayKey } from '../lib/daily';
 
 interface Props {
   book: Book;
@@ -26,6 +28,10 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
   );
   const [main] = colorsOf(book);
   const extras = titleExtras(book.title);
+  const lastHighlight = useMemo(() => {
+    const times = quotes.map((q) => q.highlightedAt).filter((t): t is string => !!t).sort();
+    return times.length ? dayKey(new Date(times[times.length - 1])) : null;
+  }, [quotes]);
 
   return (
     <div className="book-view">
@@ -45,6 +51,11 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
             </button>
             {book.translators?.length ? <span className="translators">Translated by {joinNames(book.translators)}</span> : null}
           </p>
+          <FinishedDates
+            days={book.finishedOn}
+            lastHighlight={lastHighlight}
+            onChange={(finishedOn) => onUpdateBook(book.id, { finishedOn })}
+          />
           <p className="muted small">
             {extras.notes.length > 0 && (
               <span className="book-edition">

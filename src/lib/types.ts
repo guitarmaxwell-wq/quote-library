@@ -77,6 +77,8 @@ export interface Book {
   coverCheckedAt: string | null;
   /** Dated notes on the book itself, oldest first; some are marked as final thoughts. */
   notes: Note[];
+  /** Days I finished the book (YYYY-MM-DD), oldest first; several for rereads. */
+  finishedOn: string[];
 }
 
 /** A dated note on a quote or book, like a comment. Can't be edited; striking it out hides the text. */
