@@ -113,7 +113,7 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
             ref={titleRef}
             className="title-input"
             value={title}
-            placeholder="Give this quote a title"
+            placeholder="Title"
             onChange={(e) => setTitle(e.target.value)}
             enterKeyHint="next"
           />
@@ -129,7 +129,6 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
             Remove this quote
           </button>
         </div>
-        <p className="muted small hint">Press Enter to save and go to the next quote. Leave the title empty to skip. Don't care about one anymore? Remove it; it won't come back with your next import.</p>
       </form>
     </div>
   );

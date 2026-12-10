@@ -144,10 +144,6 @@ export function ImportView({ lib, onCommit, onReset, untaggedCount, tagging, onT
             </button>
           )}
         </div>
-        <p className="muted small">
-          The backup is a single file with every book, quote, title, highlight and note. Keep one somewhere safe from
-          time to time.
-        </p>
       </section>
 
       <details className="danger">
@@ -231,7 +227,6 @@ function PreviewPanel({
       {merge.newBooks.length > 0 && (
         <>
           <h3>New books</h3>
-          <p className="muted small">Untick books you don't want in your library. You can change this later.</p>
           <ul className="checklist">
             {merge.newBooks.map((b) => (
               <li key={b.id}>
@@ -250,7 +245,6 @@ function PreviewPanel({
       {parsed.orphanNotes.length > 0 && (
         <>
           <h3>Notes with no matching highlight</h3>
-          <p className="muted small">These will be saved as untitled quotes.</p>
           <ul className="plain">
             {parsed.orphanNotes.map((n, i) => (
               <li key={i}>

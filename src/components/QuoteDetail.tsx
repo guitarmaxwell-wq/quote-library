@@ -90,7 +90,6 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
           setActiveMark((cur) => (cur === i ? null : i));
         }}
       />
-      {!q.marks.length && <p className="mark-hint">Select words in the quote to highlight them.</p>}
 
       {(selection || activeMark !== null) && (
         <div className="mark-bar" role="toolbar" aria-label="Highlight">
@@ -141,7 +140,6 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
       <NotesThread
         notes={q.notes}
         heading="Notes"
-        intro="What does this passage make you think? Your notes are dated, so you can look back later."
         onPost={(text) => onSave(q.id, { notes: addNote(q.notes, text) })}
         onStrike={(id) => onSave(q.id, { notes: strikeNote(q.notes, id) })}
       />
@@ -157,7 +155,6 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
         <summary>
           Subjects <span className="count">{autoCount + q.subjects.length}</span>
         </summary>
-        <p className="muted small">Used for search only.</p>
         {q.autoSubjects === null ? (
           <p className="muted small">Not tagged yet.</p>
         ) : (

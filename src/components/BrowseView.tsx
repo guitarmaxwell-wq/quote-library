@@ -225,7 +225,7 @@ function FolderList({ lib, onCreate }: { lib: Library; onCreate: (name: string) 
       >
         <label className="field">
           <span>New folder</span>
-          <input value={name} placeholder="e.g. The writing" onChange={(e) => setName(e.target.value)} />
+          <input value={name} placeholder="Folder name" onChange={(e) => setName(e.target.value)} />
         </label>
         <button className="button secondary" type="submit" disabled={!name.trim()}>
           Add folder

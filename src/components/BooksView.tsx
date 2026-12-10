@@ -18,8 +18,7 @@ export function BooksView({ lib, onUpdateBook }: Props) {
       <button className="link back" onClick={() => history.back()}>‹ Back</button>
       <h1 className="page-title">Manage books</h1>
       <p className="muted small">
-        {shown} of {books.length} books in your library. Untick a book to hide it from your library, browse and
-        search. Its quotes are kept. Tap a book to rename it or combine editions.
+        {shown} of {books.length} books shown
       </p>
       <ul className="rows">
         {books.map((b) => (

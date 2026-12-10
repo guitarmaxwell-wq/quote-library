@@ -9,9 +9,7 @@ interface Props {
   notes: Note[];
   onPost: (text: string) => void;
   onStrike: (id: string) => void;
-  heading: string;
-  /** Shown when there are no notes yet. */
-  intro: string;
+  heading?: string;
   placeholder?: string;
   postLabel?: string;
   className?: string;
@@ -22,7 +20,7 @@ interface Props {
  * Notes can't be edited. Striking one out hides its words but keeps the date, so you can still
  * see there was a thought on that day.
  */
-export function NotesThread({ notes, onPost, onStrike, heading, intro, placeholder = 'Add a note…', postLabel = 'Post', className = '' }: Props) {
+export function NotesThread({ notes, onPost, onStrike, heading, placeholder = 'Add a note…', postLabel = 'Post', className = '' }: Props) {
   const [draft, setDraft] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
 
@@ -35,8 +33,7 @@ export function NotesThread({ notes, onPost, onStrike, heading, intro, placehold
 
   return (
     <section className={`notes ${className}`}>
-      <h2 className="section-title">{heading}</h2>
-      {notes.length === 0 && <p className="muted small">{intro}</p>}
+      {heading && <h2 className="section-title">{heading}</h2>}
       <ol className="note-list">
         {notes.map((n) => (
           <li key={n.id} className={n.struck ? 'note struck' : 'note'}>
@@ -94,7 +91,6 @@ export function NotesThread({ notes, onPost, onStrike, heading, intro, placehold
           {postLabel}
         </button>
       </div>
-      <p className="muted small note-hint">Enter posts · Shift+Enter for a new line</p>
     </section>
   );
 }

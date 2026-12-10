@@ -88,7 +88,7 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
       <header className="search-bar">
         <input
           type="search"
-          placeholder="Search the archive — a word, a theme, a book…"
+          placeholder="Search the archive…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search"

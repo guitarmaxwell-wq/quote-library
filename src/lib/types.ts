@@ -75,7 +75,7 @@ export interface Book {
   coverColors: string[] | null;
   /** When a cover lookup was last tried (so a miss isn't retried on every load). */
   coverCheckedAt: string | null;
-  /** Dated notes on the book itself, oldest first; some are marked as final thoughts. */
+  /** Dated notes on the book itself, oldest first. */
   notes: Note[];
   /** Days I finished the book (YYYY-MM-DD), oldest first; several for rereads. */
   finishedOn: string[];
@@ -87,8 +87,6 @@ export interface Note {
   text: string;
   createdAt: string;
   struck: boolean;
-  /** Book notes only: my final thoughts on the book (shown on their own at the top). */
-  final?: boolean;
 }
 
 /** One of my own folders for sorting quotes by hand. */

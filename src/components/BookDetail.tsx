@@ -27,10 +27,6 @@ function CoverSection({ book, onUpdateBook }: { book: Book; onUpdateBook: Props[
       <div className="cover-edit">
         <BookIcon book={book} size="medium" />
         <div className="cover-edit-form">
-          <p className="muted small">
-            Wrong edition? On Amazon or Goodreads, right-click (or long-press) the cover and copy the image
-            address, then paste it here.
-          </p>
           <input
             value={link}
             inputMode="url"
@@ -104,13 +100,10 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
       </label>
       <label className="field">
         <span>
-          Translated by <small>(comma-separated; leave empty for none)</small>
+          Translated by
         </span>
-        <input value={translators} placeholder="e.g. Richard Pevear, Larissa Volokhonsky" onChange={(e) => setTranslators(e.target.value)} />
+        <input value={translators} onChange={(e) => setTranslators(e.target.value)} />
       </label>
-      <p className="muted small">
-        Books are grouped and filtered by their main author, so every translation of a writer sits together.
-      </p>
       <button
         className="button"
         disabled={!dirty || !title.trim()}
@@ -138,7 +131,6 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
       {removed.length > 0 && (
         <section className="section">
           <h2 className="section-title">Removed quotes</h2>
-          <p className="muted small">Left out of your library, and skipped when you import again.</p>
           <ul className="plain removed-list">
             {removed.map((q) => (
               <li key={q.id}>
@@ -154,10 +146,6 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
 
       <section className="section">
         <h2 className="section-title">Combine editions</h2>
-        <p className="muted small">
-          Highlighted the same book in two editions? Pick the other one to move its quotes into{' '}
-          <em>{book.title}</em>.
-        </p>
         <div className="combine">
           <select value={otherId} onChange={(e) => setOtherId(e.target.value)} aria-label="Other edition">
             <option value="">Choose a book…</option>

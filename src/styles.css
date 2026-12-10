@@ -249,7 +249,6 @@ mark.hl {
 }
 .selectable mark.hl { cursor: pointer; }
 mark.hl.active { outline: 1px dashed var(--accent); outline-offset: 2px; }
-.mark-hint { margin: -6px 0 0; text-align: center; font-size: 15px; font-style: italic; color: var(--muted); }
 .mark-bar {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(70px + env(safe-area-inset-bottom));
@@ -549,7 +548,6 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
   border: 1px solid var(--line); background: var(--surface); font: 17px/1.45 var(--serif);
 }
 .note-compose .button { margin-top: 0; }
-.note-hint { margin: 6px 0 0; font-size: 13px; }
 
 /* ==========================================================================
    Quotation of the Day: a boxed feature under the masthead.
@@ -572,10 +570,7 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .book-subtitle { margin: 2px 0 8px; font-style: italic; color: var(--muted); }
 .book-edition { font-style: italic; }
 
-/* Book page: final thoughts stand out like the daily quote box; then notes on the book. */
-.book-view .notes { margin-top: 22px; }
-.final-thoughts { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; padding: 14px 16px 6px; margin-top: 26px; }
-.final-thoughts .note-text { font-size: 1.12em; line-height: 1.55; }
+.book-view .notes { margin-top: 18px; }
 .book-quotes-title { margin-top: 30px; }
 
 /* Book page: when I finished the book. */

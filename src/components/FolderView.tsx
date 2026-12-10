@@ -42,7 +42,7 @@ export function FolderView({ folder, lib, booksById, onOpen, onFilter, onRename,
         )}
       </form>
       <p className="muted small">
-        {quotes.length} {quotes.length === 1 ? 'quotation' : 'quotations'}. Add or remove quotes from a quote's page.
+        {quotes.length} {quotes.length === 1 ? 'quotation' : 'quotations'}
       </p>
       <div className="list">
         {quotes.map((q) => (
