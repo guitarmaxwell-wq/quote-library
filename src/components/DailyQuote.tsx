@@ -3,6 +3,7 @@ import { authorLabel } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
 import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
+import { shortTitle } from '../lib/titles';
 
 /** The boxed "Quotation of the Day" under the masthead. Tap it to open the quote. */
 export function DailyQuote({ quote, book, holiday, onOpen }: { quote: Quote; book: Book | undefined; holiday: Holiday | null; onOpen: (id: string) => void }) {
@@ -16,7 +17,7 @@ export function DailyQuote({ quote, book, holiday, onOpen }: { quote: Quote; boo
       <div className="meta source-line daily-source">
         {book && <BookIcon book={book} />}
         <span>
-          <em>{book?.title ?? 'Unknown book'}</em> · {authorLabel(book?.author ?? null)}
+          <em>{book ? shortTitle(book.title) : 'Unknown book'}</em> · {authorLabel(book?.author ?? null)}
         </span>
       </div>
     </section>

@@ -3,6 +3,7 @@ import { authorLabel } from '../lib/query';
 import type { Book, Quote } from '../lib/types';
 import { MarkedText } from './MarkedText';
 import { locationLabel } from './QuoteCard';
+import { shortTitle } from '../lib/titles';
 
 interface Props {
   /** Quotes to title, in order. Fixed when the queue starts so saving doesn't reshuffle it. */
@@ -69,7 +70,7 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
       <article className="queue-card">
         <MarkedText className="q-text large" text={q.text} marks={q.marks} />
         <p className="meta">
-          <em>{book?.title ?? 'Unknown book'}</em> · {authorLabel(book?.author ?? null)}
+          <em>{book ? shortTitle(book.title) : 'Unknown book'}</em> · {authorLabel(book?.author ?? null)}
           {locationLabel(q) && <span className="loc"> · {locationLabel(q)}</span>}
         </p>
       </article>

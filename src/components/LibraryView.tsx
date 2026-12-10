@@ -4,6 +4,7 @@ import { THEME_LABELS, type ThemeChoice } from '../lib/theme';
 import { authorLabel, filterQuotes, SORT_LABELS, type Filters, type SortKey } from '../lib/query';
 import type { Book, Library } from '../lib/types';
 import { QuoteCard } from './QuoteCard';
+import { shortTitle } from '../lib/titles';
 
 interface Props {
   /** Visible books and quotes only. */
@@ -102,7 +103,7 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
           <FilterSelect
             label="Book"
             value={filters.bookId}
-            options={books.map((b) => [b.id, b.title])}
+            options={books.map((b) => [b.id, shortTitle(b.title)])}
             onChange={(v) => (v === undefined ? clear('bookId') : setFilters({ ...filters, bookId: v }))}
           />
         </div>

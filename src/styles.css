@@ -567,3 +567,7 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .daily-text::first-letter { float: left; font: 700 3.1em/0.8 var(--display); margin: 0.06em 0.08em 0 0; color: var(--accent); text-transform: uppercase; }
 .daily-source { margin-top: 10px; }
 .empty .button { font-style: normal; }
+
+/* The book page: the subtitle and publisher notes that lists leave out. */
+.book-subtitle { margin: 2px 0 8px; font-style: italic; color: var(--muted); }
+.book-edition { font-style: italic; }

@@ -7,6 +7,7 @@ import type { Book, Folder, Note, Quote } from '../lib/types';
 import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
 import { locationLabel } from './QuoteCard';
+import { shortTitle } from '../lib/titles';
 
 interface Props {
   quote: Quote;
@@ -129,7 +130,7 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
       <div className="meta source-line">
         {book && <BookIcon book={book} size="small" />}
         <span>
-          <button className="link" onClick={() => onFilter({ bookId: q.bookId })}>{book?.title ?? 'Unknown book'}</button>
+          <button className="link" onClick={() => onFilter({ bookId: q.bookId })}>{book ? shortTitle(book.title) : 'Unknown book'}</button>
           {' · '}
           <button className="link" onClick={() => onFilter({ author: book?.author ?? '' })}>{authorLabel(book?.author ?? null)}</button>
           {translators && <span className="translators"> · translated by {joinNames(translators)}</span>}

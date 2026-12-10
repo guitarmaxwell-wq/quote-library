@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { joinNames } from '../lib/authors';
-import { colorsOf, inkOn, searchTitle } from '../lib/covers';
+import { colorsOf, inkOn } from '../lib/covers';
 import { authorLabel, countBy, type Filters } from '../lib/query';
 import { navigate } from '../lib/router';
 import type { Book, Folder, Library } from '../lib/types';
 import { BookIcon } from './BookIcon';
+import { shortTitle } from '../lib/titles';
 
 interface Props {
   /** Visible books and quotes only. */
@@ -114,7 +115,7 @@ function Bookshelf({ books, perBook }: { books: Book[]; perBook: Map<string, num
                 onClick={() => open(b.id)}
                 aria-label={`${b.title} by ${authorLabel(b.author)}, ${n} ${n === 1 ? 'quote' : 'quotes'}`}
               >
-                <span className="spine-title">{searchTitle(b.title)}</span>
+                <span className="spine-title">{shortTitle(b.title)}</span>
                 <span className="spine-author">{surname(b.author) === '￿' ? '' : surname(b.author)}</span>
               </button>
             );
@@ -163,7 +164,7 @@ function Authors({ lib, perBook, onShow }: { lib: Library; perBook: Map<string, 
                       <span className="book-line">
                         <BookIcon book={b} />
                         <span>
-                          <em>{b.title}</em>
+                          <em>{shortTitle(b.title)}</em>
                           {b.translators?.length ? (
                             <small className="muted translators"> translated by {joinNames(b.translators)}</small>
                           ) : null}

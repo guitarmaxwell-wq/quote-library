@@ -2,12 +2,11 @@ import { authorLabel, type Filters } from '../lib/query';
 import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
 import type { Book, Quote } from '../lib/types';
+import { shortTitle } from '../lib/titles';
 
 export function locationLabel(q: Quote): string {
   const parts: string[] = [];
   if (q.page != null) parts.push(`p. ${q.page}`);
-  if (q.locationStart != null)
-    parts.push(q.locationEnd && q.locationEnd !== q.locationStart ? `loc. ${q.locationStart}–${q.locationEnd}` : `loc. ${q.locationStart}`);
   return parts.join(' · ');
 }
 
@@ -30,7 +29,7 @@ export function QuoteCard({ quote: q, book, onOpen, onFilter }: Props) {
         {book && <BookIcon book={book} />}
         <span>
           <button className="link" onClick={() => onFilter({ bookId: q.bookId })}>
-            {book?.title ?? 'Unknown book'}
+            {book ? shortTitle(book.title) : 'Unknown book'}
           </button>
           <span aria-hidden> · </span>
           <button className="link" onClick={() => onFilter({ author: book?.author ?? '' })}>

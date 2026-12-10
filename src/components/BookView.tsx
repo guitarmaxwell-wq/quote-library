@@ -3,6 +3,7 @@ import { joinNames } from '../lib/authors';
 import { colorsOf } from '../lib/covers';
 import { authorLabel, filterQuotes, type Filters } from '../lib/query';
 import type { Book, Library } from '../lib/types';
+import { shortTitle, titleExtras } from '../lib/titles';
 import { BookIcon } from './BookIcon';
 import { QuoteCard } from './QuoteCard';
 
@@ -21,6 +22,7 @@ export function BookView({ book, lib, booksById, onOpen, onFilter }: Props) {
     [lib.quotes, booksById, book.id],
   );
   const [main] = colorsOf(book);
+  const extras = titleExtras(book.title);
 
   return (
     <div className="book-view">
@@ -32,7 +34,8 @@ export function BookView({ book, lib, booksById, onOpen, onFilter }: Props) {
           <BookIcon book={book} size="medium" />
         )}
         <div>
-          <h1 className="book-title">{book.title}</h1>
+          <h1 className="book-title">{shortTitle(book.title)}</h1>
+          {extras.subtitle && <p className="book-subtitle">{extras.subtitle}</p>}
           <p className="book-byline">
             <button className="link" onClick={() => onFilter({ author: book.author ?? '' })}>
               {authorLabel(book.author)}
@@ -40,6 +43,12 @@ export function BookView({ book, lib, booksById, onOpen, onFilter }: Props) {
             {book.translators?.length ? <span className="translators">Translated by {joinNames(book.translators)}</span> : null}
           </p>
           <p className="muted small">
+            {extras.notes.length > 0 && (
+              <span className="book-edition">
+                {extras.notes.join(' · ')}
+                <br />
+              </span>
+            )}
             {quotes.length} {quotes.length === 1 ? 'quotation' : 'quotations'} ·{' '}
             <a className="link" href={`#/book/${book.id}`}>
               Book settings
