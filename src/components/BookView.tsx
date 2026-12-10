@@ -106,7 +106,7 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
         onPost={(text) => onUpdateBook(book.id, { notes: addNote(book.notes, text) })}
         onStrike={(id) => onUpdateBook(book.id, { notes: strikeNote(book.notes, id) })}
       />
-      <h2 className="section-title book-quotes-title">Quotations</h2>
+      <hr className="book-quotes-rule" />
       <div className="list">
         {quotes.map((q) => (
           <QuoteCard key={q.id} quote={q} book={book} onOpen={onOpen} onFilter={onFilter} />
