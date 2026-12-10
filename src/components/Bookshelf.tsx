@@ -77,6 +77,20 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
   }, []);
   useLayoutEffect(place, [place, preview]);
 
+  // Shrink an author's name that's too long for its spine (11px down to 7px) so it isn't cut off.
+  useLayoutEffect(() => {
+    for (const el of spines.current.values()) {
+      const name = el.querySelector<HTMLElement>('.spine-author');
+      if (!name) continue;
+      name.style.fontSize = '';
+      name.style.letterSpacing = '';
+      const room = el.clientWidth - 4;
+      if (name.scrollWidth <= room) continue;
+      name.style.letterSpacing = '0';
+      name.style.fontSize = `${Math.max(7, Math.floor(((11 * room) / name.scrollWidth) * 10) / 10)}px`;
+    }
+  }, [books, width]);
+
   // Where the dragged book would go: before the first other spine on the pointer's shelf whose
   // middle is to the right of the pointer.
   const targetIndex = (d: Drag, current: string[]) => {

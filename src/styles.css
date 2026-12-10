@@ -472,7 +472,7 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .bookshelf { margin-top: 18px; }
 .shelf-row {
   display: flex; align-items: flex-end; gap: 3px;
-  padding: 0 4px; margin-bottom: 26px; min-height: 160px;
+  padding: 0 4px; margin-bottom: 30px; min-height: 250px;
   border-bottom: 9px solid var(--shelf);
   box-shadow: 0 6px 0 -2px var(--shelf-shadow);
 }
@@ -487,7 +487,7 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 /* Bands at the top and bottom of the spine, in the cover's second colour. */
 .spine::before, .spine::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--band); }
 .spine::before { top: 10px; }
-.spine::after { bottom: 26px; }
+.spine::after { bottom: 30px; }
 @media (hover: hover) and (pointer: fine) { .spine:hover { transform: translateY(-6px); } }
 .spine.settled { transform: none; }
 /* Arranging: the picked-up spine follows the pointer; the rest make room. */
@@ -498,12 +498,15 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .spine:focus-visible { outline-offset: 3px; }
 .spine.pulling { transform: translateY(-48px); }
 .spine-title {
-  writing-mode: vertical-rl; flex: 1; padding: 18px 0 4px;
-  font: 700 13px/1.1 var(--display); letter-spacing: 0.02em;
-  max-height: calc(100% - 34px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  writing-mode: vertical-rl; flex: 1; padding: 20px 0 6px; max-width: 100%;
+  font: 700 14px/1.08 var(--display); letter-spacing: 0.02em; text-align: center;
+  max-height: calc(100% - 38px); overflow: hidden;
+  /* Long titles wrap onto a second line, then end in an ellipsis. */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .spine-author {
-  height: 22px; font-size: 10px; font-variant: small-caps; letter-spacing: 0.04em;
+  height: 26px; font-size: 11px; font-variant: small-caps; letter-spacing: 0.04em;
   writing-mode: horizontal-tb; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; padding: 0 2px;
 }
 @media (prefers-reduced-motion: reduce) { .spine, .spine.pulling, .spine:hover { transition: none; transform: none; } }

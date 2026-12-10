@@ -29,17 +29,20 @@ export function positionChanges(books: Book[], ids: string[]): { id: string; she
   return ids.flatMap((id, i) => (byId.get(id) && byId.get(id)!.shelfPosition !== i ? [{ id, shelfPosition: i }] : []));
 }
 
-/** Spine thickness in pixels: grows with page count (unknown counts as a 350-page book). */
+/**
+ * Spine thickness in pixels: grows with page count (unknown counts as a 350-page book). The
+ * thinnest still fits a title on two lines.
+ */
 export function spineWidth(pageCount: number | null): number {
   const pages = pageCount ?? 350;
-  return Math.round(Math.max(18, Math.min(76, 8 + pages * 0.05)));
+  return Math.round(Math.max(32, Math.min(96, 16 + pages * 0.06)));
 }
 
 /** Spine height: varies a little by title so the shelf isn't a flat row. */
 export function spineHeight(title: string): number {
   let h = 0;
   for (const ch of title) h = (h * 33 + ch.charCodeAt(0)) | 0;
-  return 150 + (Math.abs(h) % 5) * 10;
+  return 200 + (Math.abs(h) % 5) * 10;
 }
 
 /** Splits books into shelves, left to right, starting a new shelf only when the next spine won't fit. */

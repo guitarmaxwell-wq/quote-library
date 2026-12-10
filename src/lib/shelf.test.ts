@@ -47,8 +47,8 @@ describe('spines and shelves', () => {
   it('makes longer books thicker, within limits', () => {
     expect(spineWidth(176)).toBeLessThan(spineWidth(810));
     expect(spineWidth(810)).toBeLessThan(spineWidth(1156));
-    expect(spineWidth(10)).toBe(18);
-    expect(spineWidth(5000)).toBe(76);
+    expect(spineWidth(10)).toBe(32);
+    expect(spineWidth(5000)).toBe(96);
   });
 
   it('fills a shelf before starting the next, left to right', () => {
