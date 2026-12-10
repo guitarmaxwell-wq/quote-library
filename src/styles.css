@@ -581,7 +581,7 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .book-edition { font-style: italic; }
 
 .book-view .notes { margin-top: 18px; }
-.book-quotes-title { margin-top: 30px; }
+.book-quotes-title { margin-top: 26px; padding-top: 18px; border-top: 3px double var(--rule); }
 
 /* Book page: when I finished the book. */
 .finished-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--rule); }
