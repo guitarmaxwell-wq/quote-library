@@ -18,7 +18,9 @@ interface Props {
 /** Shows quotes one at a time so each can be given a title right after import. */
 export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props) {
   const [index, setIndex] = useState(0);
-  const quotes = ids.map((id) => quotesById.get(id)).filter((x): x is Quote => !!x);
+  // Removed quotes drop out of the queue, so the next one slides into place.
+  const quotes = ids.map((id) => quotesById.get(id)).filter((x): x is Quote => !!x && !x.removed);
+  const [lastRemoved, setLastRemoved] = useState<string | null>(null);
   const titled = quotes.filter((x) => x.title).length;
   const q = quotes[index];
   const [title, setTitle] = useState(q?.title ?? '');
@@ -32,9 +34,25 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id]);
 
+  const undoBar = lastRemoved && (
+    <p className="undo-bar" role="status">
+      Quote removed.{' '}
+      <button
+        className="link"
+        onClick={() => {
+          onSave(lastRemoved, { removed: false });
+          setLastRemoved(null);
+        }}
+      >
+        Undo
+      </button>
+    </p>
+  );
+
   if (!q) {
     return (
       <div className="empty">
+        {undoBar}
         <h1 className="page-title">All done</h1>
         <p>
           {titled} of {quotes.length} {quotes.length === 1 ? 'quote has' : 'quotes have'} a title.
@@ -47,7 +65,14 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
   const book = booksById.get(q.bookId);
   const next = () => setIndex((i) => i + 1);
 
+  const remove = () => {
+    onSave(q.id, { removed: true });
+    setLastRemoved(q.id);
+    titleRef.current?.focus();
+  };
+
   const saveAndNext = () => {
+    setLastRemoved(null);
     const patch: Partial<Quote> = {};
     const t = title.trim();
     if (t && t !== (q.title ?? '')) Object.assign(patch, { title: t, titleEdited: true });
@@ -63,6 +88,7 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
         </span>
         <button className="link" onClick={onDone}>Finish later</button>
       </div>
+      {undoBar}
       <div className="progress" aria-hidden>
         <div style={{ width: `${(index / quotes.length) * 100}%` }} />
       </div>
@@ -95,12 +121,15 @@ export function TitleQueue({ ids, quotesById, booksById, onSave, onDone }: Props
         <div className="actions">
           <button className="button" type="submit">{title.trim() ? 'Save & next' : 'Next'}</button>
           {index > 0 && (
-            <button className="button secondary" type="button" onClick={() => setIndex((i) => i - 1)}>
+            <button className="button secondary" type="button" onClick={() => { setLastRemoved(null); setIndex((i) => i - 1); }}>
               Back
             </button>
           )}
+          <button className="link remove-quote" type="button" onClick={remove}>
+            Remove this quote
+          </button>
         </div>
-        <p className="muted small hint">Press Enter to save and go to the next quote. Leave the title empty to skip.</p>
+        <p className="muted small hint">Press Enter to save and go to the next quote. Leave the title empty to skip. Don't care about one anymore? Remove it; it won't come back with your next import.</p>
       </form>
     </div>
   );

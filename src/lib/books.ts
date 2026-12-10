@@ -27,10 +27,10 @@ export function sourceLabel(key: string): string {
 /** Only the books the library should show, and their quotes. */
 export function visibleLibrary(lib: Library): Library {
   const hidden = new Set(lib.books.filter((b) => b.hidden).map((b) => b.id));
-  if (!hidden.size) return lib;
+  if (!hidden.size && !lib.quotes.some((q) => q.removed)) return lib;
   return {
     ...lib,
     books: lib.books.filter((b) => !b.hidden),
-    quotes: lib.quotes.filter((q) => !hidden.has(q.bookId)),
+    quotes: lib.quotes.filter((q) => !hidden.has(q.bookId) && !q.removed),
   };
 }

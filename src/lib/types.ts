@@ -131,6 +131,11 @@ export interface Quote {
   notes: Note[];
   /** Folders this quote is in. */
   folderIds: string[];
+  /**
+   * Removed by me: left out everywhere, but kept so a later import recognises it and doesn't
+   * add it back. Can be brought back from Book settings.
+   */
+  removed: boolean;
   /** Passages I've highlighted within the quote in the app. */
   marks: Mark[];
   createdAt: string;

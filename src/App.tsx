@@ -223,7 +223,7 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
   } else if (route.startsWith('/book/')) {
     const b = booksById.get(route.slice(6));
     page = b ? (
-      <BookDetail key={b.id} book={b} lib={lib} onUpdateBook={updateBook} onCombine={combine} onShow={showOnly} />
+      <BookDetail key={b.id} book={b} lib={lib} onUpdateBook={updateBook} onCombine={combine} onShow={showOnly} onRestoreQuote={(id) => updateQuote(id, { removed: false })} />
     ) : (
       <p className="empty">This book no longer exists. It may have been combined into another one.</p>
     );

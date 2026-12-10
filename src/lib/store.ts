@@ -29,6 +29,7 @@ function migrate(lib: Library): Library {
     if (q.tagVersion === undefined) q.tagVersion = null;
     q.marks ??= [];
     q.folderIds ??= [];
+    q.removed ??= false;
     if (!q.notes) {
       // The old single personal note becomes the first dated note.
       q.notes = q.personalNote?.trim()

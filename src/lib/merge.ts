@@ -145,6 +145,7 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
         personalNote: null,
         notes: [],
         folderIds: [],
+        removed: false,
         marks: [],
         createdAt: now,
         updatedAt: now,

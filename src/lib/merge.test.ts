@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyMerge, mergeImport } from './merge';
+import { visibleLibrary } from './books';
 import { parseClippings } from './parser';
 import type { Library } from './types';
 
@@ -31,6 +32,17 @@ describe('mergeImport', () => {
     const second = importText(first.lib, fixture);
     expect(second.m).toEqual({ newBooks: [], inserts: [], updates: [], unchanged: 9 });
     expect(second.lib).toEqual(first.lib);
+  });
+
+  it('a removed quote stays removed when the same file is imported again', () => {
+    const first = importText(empty, fixture);
+    const gone = first.lib.quotes[0];
+    const edited: Library = { ...first.lib, quotes: first.lib.quotes.map((q) => (q.id === gone.id ? { ...q, removed: true } : q)) };
+    const again = importText(edited, fixture);
+    expect(again.m.inserts).toHaveLength(0);
+    expect(again.lib.quotes.find((q) => q.id === gone.id)?.removed).toBe(true);
+    expect(visibleLibrary(again.lib).quotes.some((q) => q.id === gone.id)).toBe(false);
+    expect(visibleLibrary(again.lib).quotes).toHaveLength(8);
   });
 
   it('updates text and location when a highlight is extended later, keeping the id', () => {

@@ -6,6 +6,7 @@ import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../li
 import type { Book, Folder, Quote } from '../lib/types';
 import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
+import { ConfirmButton } from './ConfirmButton';
 import { NotesThread, addNote, strikeNote } from './NotesThread';
 import { locationLabel } from './QuoteCard';
 import { shortTitle } from '../lib/titles';
@@ -173,6 +174,19 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
           {saved && !dirty ? 'Saved' : 'Save title and tags'}
         </button>
       )}
+
+      <div className="remove-row">
+        <ConfirmButton
+          label="Remove quote"
+          message="Remove this quote from your library? It won't come back when you import again. You can bring it back from the book's settings."
+          confirmLabel="Remove"
+          danger
+          onConfirm={() => {
+            onSave(q.id, { removed: true });
+            history.back();
+          }}
+        />
+      </div>
 
       {q.kindleNoteRaw && (
         <p className="raw-note">

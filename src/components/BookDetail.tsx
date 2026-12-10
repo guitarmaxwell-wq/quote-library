@@ -13,6 +13,7 @@ interface Props {
   onUpdateBook: (id: string, patch: BookPatch) => void;
   onCombine: (keepId: string, mergeId: string) => void;
   onShow: (f: Filters) => void;
+  onRestoreQuote: (id: string) => void;
 }
 
 /** The book's cover: shows it, and lets me paste the right edition's image or look one up again. */
@@ -61,14 +62,15 @@ function CoverSection({ book, onUpdateBook }: { book: Book; onUpdateBook: Props[
   );
 }
 
-export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props) {
+export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onRestoreQuote }: Props) {
   const [title, setTitle] = useState(book.title);
   const [author, setAuthor] = useState(book.author ?? '');
   const initialTranslators = (book.translators ?? []).join(', ');
   const [translators, setTranslators] = useState(initialTranslators);
   const [otherId, setOtherId] = useState('');
 
-  const count = lib.quotes.filter((q) => q.bookId === book.id).length;
+  const count = lib.quotes.filter((q) => q.bookId === book.id && !q.removed).length;
+  const removed = lib.quotes.filter((q) => q.bookId === book.id && q.removed);
   const others = useMemo(
     () => lib.books.filter((b) => b.id !== book.id).sort((a, b) => a.title.localeCompare(b.title)),
     [lib.books, book.id],
@@ -132,6 +134,23 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow }: Props
       </label>
 
       <CoverSection book={book} onUpdateBook={onUpdateBook} />
+
+      {removed.length > 0 && (
+        <section className="section">
+          <h2 className="section-title">Removed quotes</h2>
+          <p className="muted small">Left out of your library, and skipped when you import again.</p>
+          <ul className="plain removed-list">
+            {removed.map((q) => (
+              <li key={q.id}>
+                <span className="removed-text">“{q.text.length > 140 ? q.text.slice(0, 140) + '…' : q.text}”</span>{' '}
+                <button className="link small" onClick={() => onRestoreQuote(q.id)}>
+                  Bring back
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="section">
         <h2 className="section-title">Combine editions</h2>

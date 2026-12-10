@@ -45,6 +45,7 @@ export interface QuoteRow {
   personal_note: string | null;
   notes: Note[];
   folder_ids: string[];
+  removed: boolean;
   marks: Mark[];
   created_at: string;
   updated_at: string;
@@ -59,7 +60,7 @@ export interface FolderRow {
 
 export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,notes,finished_on,created_at';
 export const QUOTE_COLUMNS =
-  'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,marks,created_at,updated_at';
+  'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,removed,marks,created_at,updated_at';
 export const FOLDER_COLUMNS = 'id,name,position,created_at';
 
 export const toBookRow = (b: Book): BookRow => ({
@@ -113,6 +114,7 @@ export const toQuoteRow = (q: Quote): QuoteRow => ({
   personal_note: q.personalNote,
   notes: q.notes,
   folder_ids: q.folderIds,
+  removed: q.removed,
   marks: q.marks,
   created_at: q.createdAt,
   updated_at: q.updatedAt,
@@ -139,6 +141,7 @@ export const fromQuoteRow = (r: QuoteRow): Quote => ({
   personalNote: r.personal_note,
   notes: Array.isArray(r.notes) ? r.notes : [],
   folderIds: r.folder_ids ?? [],
+  removed: r.removed ?? false,
   marks: Array.isArray(r.marks) ? r.marks : [],
   createdAt: r.created_at,
   updatedAt: r.updated_at,
