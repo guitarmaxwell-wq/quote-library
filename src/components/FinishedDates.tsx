@@ -1,10 +1,23 @@
 import { useState } from 'react';
 import { dayKey } from '../lib/daily';
 
-/** "2026-12-09" → "December 9, 2026" (read as a local date, not UTC midnight). */
-export function formatDay(day: string): string {
+const toDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  return new Date(y, m - 1, d); // a local date, not UTC midnight
+};
+
+/** "2026-12-09" → "December 9, 2026". */
+export function formatDay(day: string): string {
+  return toDate(day).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+/** The latest finishing day for the book header: "November 30" this year, "March 14, 2025" otherwise. */
+export function finishedLabel(days: string[]): string | null {
+  const latest = days[days.length - 1];
+  if (!latest) return null;
+  const d = toDate(latest);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString(undefined, sameYear ? { month: 'long', day: 'numeric' } : { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 interface Props {
@@ -15,76 +28,40 @@ interface Props {
   onChange: (days: string[]) => void;
 }
 
-/** When I finished the book: shown under the byline, with a small form to add or correct it. */
-export function FinishedDates({ days, lastHighlight, onChange }: Props) {
-  const [editing, setEditing] = useState(false);
+/** Every day I finished the book, with Remove, and a date field to add one. */
+export function FinishedEditor({ days, lastHighlight, onChange }: Props) {
   const today = dayKey(new Date());
   const [draft, setDraft] = useState(today);
-  const latest = days[days.length - 1];
-  const earlier = days.slice(0, -1).reverse();
 
   const add = (day: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-    onChange([...new Set([...days, day])].sort());
-    setEditing(false);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day)) onChange([...new Set([...days, day])].sort());
   };
 
   return (
-    <div className="finished">
-      {latest ? (
-        <p className="finished-line">
-          <span className="finished-mark" aria-hidden>✓</span> Finished {formatDay(latest)}
-          {earlier.length > 0 && <span className="muted"> · also read {earlier.map(formatDay).join(', ')}</span>}
-          {!editing && (
-            <>
-              {' '}
-              <button className="link small" onClick={() => setEditing(true)}>
-                Change
+    <div className="finished-form">
+      {days.length > 0 && (
+        <ul className="plain finished-list">
+          {[...days].reverse().map((d) => (
+            <li key={d}>
+              Finished {formatDay(d)}{' '}
+              <button className="link small" onClick={() => onChange(days.filter((x) => x !== d))}>
+                Remove
               </button>
-            </>
-          )}
-        </p>
-      ) : (
-        !editing && (
-          <button className="link finished-add" onClick={() => setEditing(true)}>
-            Mark as finished…
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="finished-buttons">
+        <input type="date" value={draft} max={today} aria-label="Day finished" onChange={(e) => setDraft(e.target.value)} />
+        <button className="button secondary" disabled={!draft || days.includes(draft)} onClick={() => add(draft)}>
+          Finished
+        </button>
+        {lastHighlight && !days.includes(lastHighlight) && (
+          <button className="link small" onClick={() => add(lastHighlight)}>
+            Last highlight, {formatDay(lastHighlight)}
           </button>
-        )
-      )}
-
-      {editing && (
-        <div className="finished-form">
-          {days.length > 0 && (
-            <ul className="plain finished-list">
-              {[...days].reverse().map((d) => (
-                <li key={d}>
-                  {formatDay(d)}{' '}
-                  <button className="link small" onClick={() => onChange(days.filter((x) => x !== d))}>
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <label className="finished-input">
-            <span className="small">{days.length ? 'Finished again on' : 'Finished on'}</span>
-            <input type="date" value={draft} max={today} onChange={(e) => setDraft(e.target.value)} />
-          </label>
-          <div className="finished-buttons">
-            <button className="button" disabled={!draft} onClick={() => add(draft)}>
-              Save
-            </button>
-            {lastHighlight && !days.includes(lastHighlight) && (
-              <button className="link small" onClick={() => add(lastHighlight)}>
-                Use my last highlight, {formatDay(lastHighlight)}
-              </button>
-            )}
-            <button className="link small" onClick={() => setEditing(false)}>
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

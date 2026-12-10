@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { joinNames } from '../lib/authors';
 import { colorsOf } from '../lib/covers';
 import { authorLabel, filterQuotes, type Filters } from '../lib/query';
@@ -8,7 +8,7 @@ import { shortTitle, titleExtras } from '../lib/titles';
 import { BookIcon } from './BookIcon';
 import { QuoteCard } from './QuoteCard';
 import { NotesThread, addNote, strikeNote } from './NotesThread';
-import { FinishedDates } from './FinishedDates';
+import { FinishedEditor, finishedLabel } from './FinishedDates';
 import { dayKey } from '../lib/daily';
 
 interface Props {
@@ -20,7 +20,10 @@ interface Props {
   onUpdateBook: (id: string, patch: BookPatch) => void;
 }
 
-/** A book taken off the shelf: its cover, and every quote from it in reading order. */
+/**
+ * A book taken off the shelf. The header shows only the title, author and when I finished it;
+ * everything else is behind the info button. Then my notes on the book, then its quotes.
+ */
 export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook }: Props) {
   const quotes = useMemo(
     () => filterQuotes(lib.quotes, booksById, '', { bookId: book.id }, 'book'),
@@ -32,44 +35,56 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
     const times = quotes.map((q) => q.highlightedAt).filter((t): t is string => !!t).sort();
     return times.length ? dayKey(new Date(times[times.length - 1])) : null;
   }, [quotes]);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const finished = finishedLabel(book.finishedOn);
 
   return (
     <div className="book-view">
       <button className="link back" onClick={() => history.back()}>‹ Back to the shelf</button>
-      <header className="book-head" style={{ ['--cover' as string]: main }}>
-        {book.coverUrl ? (
-          <img className="book-cover" src={book.coverUrl} alt="" referrerPolicy="no-referrer" />
-        ) : (
-          <BookIcon book={book} size="medium" />
-        )}
-        <div>
-          <h1 className="book-title">{shortTitle(book.title)}</h1>
-          {extras.subtitle && <p className="book-subtitle">{extras.subtitle}</p>}
-          <p className="book-byline">
-            <button className="link" onClick={() => onFilter({ author: book.author ?? '' })}>
+      <div className="book-head-wrap">
+        <header className="book-head" style={{ ['--cover' as string]: main }}>
+          {book.coverUrl ? (
+            <img className="book-cover" src={book.coverUrl} alt="" referrerPolicy="no-referrer" />
+          ) : (
+            <BookIcon book={book} size="medium" />
+          )}
+          <div className="book-head-text">
+            <h1 className="book-title">{shortTitle(book.title)}</h1>
+            <button className="link book-author" onClick={() => onFilter({ author: book.author ?? '' })}>
               {authorLabel(book.author)}
             </button>
-            {book.translators?.length ? <span className="translators">Translated by {joinNames(book.translators)}</span> : null}
-          </p>
-          <FinishedDates
-            days={book.finishedOn}
-            lastHighlight={lastHighlight}
-            onChange={(finishedOn) => onUpdateBook(book.id, { finishedOn })}
-          />
-          <p className="muted small">
-            {extras.notes.length > 0 && (
-              <span className="book-edition">
-                {extras.notes.join(' · ')}
-                <br />
-              </span>
-            )}
-            {quotes.length} {quotes.length === 1 ? 'quotation' : 'quotations'} ·{' '}
-            <a className="link" href={`#/book/${book.id}`}>
-              Book settings
-            </a>
-          </p>
-        </div>
-      </header>
+            {finished && <p className="book-finished">Finished {finished}</p>}
+          </div>
+          <button
+            className={infoOpen ? 'info-button on' : 'info-button'}
+            aria-label="Book details"
+            aria-expanded={infoOpen}
+            onClick={() => setInfoOpen((o) => !o)}
+          >
+            i
+          </button>
+        </header>
+        {infoOpen && (
+          <div className="book-info">
+            {extras.subtitle && <p className="book-subtitle">{extras.subtitle}</p>}
+            {book.translators?.length ? <p>Translated by {joinNames(book.translators)}</p> : null}
+            {extras.notes.length > 0 && <p className="book-edition">{extras.notes.join(' · ')}</p>}
+            <p>
+              {quotes.length} {quotes.length === 1 ? 'quotation' : 'quotations'}
+            </p>
+            <FinishedEditor
+              days={book.finishedOn}
+              lastHighlight={lastHighlight}
+              onChange={(finishedOn) => onUpdateBook(book.id, { finishedOn })}
+            />
+            <p>
+              <a className="link" href={`#/book/${book.id}`}>
+                Book settings
+              </a>
+            </p>
+          </div>
+        )}
+      </div>
       <NotesThread
         className="book-notes"
         notes={book.notes}

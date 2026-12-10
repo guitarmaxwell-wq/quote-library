@@ -507,7 +507,17 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 
 /* A book taken off the shelf. */
 .book-view { padding-top: 12px; }
-.book-head { display: flex; gap: 18px; align-items: flex-end; margin: 14px 0 6px; padding-bottom: 16px; border-bottom: 3px double var(--rule); }
+.book-head-wrap { margin: 14px 0 6px; padding-bottom: 16px; border-bottom: 3px double var(--rule); }
+.book-head { display: flex; gap: 18px; align-items: flex-end; }
+.book-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.book-head .book-title { margin: 0; }
+.book-author { color: var(--ink); font-size: 17px; }
+.book-finished { margin: 0; font-style: italic; color: var(--muted); }
+.info-button { align-self: flex-start; flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--muted); background: none; color: var(--muted); font: italic 700 14px/22px var(--serif); cursor: pointer; padding: 0; }
+.info-button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.book-info { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.book-info p { margin: 0 0 6px; }
+.book-info .finished-form { border: none; padding: 0; margin: 8px 0; }
 .book-cover { width: 92px; height: auto; max-height: 140px; object-fit: cover; box-shadow: 3px 4px 0 var(--line); flex: none; }
 .book-title { font: 900 26px/1.15 var(--display); margin: 0 0 6px; }
 .book-byline { margin: 0 0 6px; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
@@ -574,18 +584,12 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .book-quotes-title { margin-top: 30px; }
 
 /* Book page: when I finished the book. */
-.finished { margin: 4px 0 8px; }
-.finished-line { margin: 0; font-size: 0.95em; }
-.finished-mark { color: var(--accent); font-weight: 700; }
-.finished-add { font-size: 0.95em; }
 .finished-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--rule); }
 .finished-list { margin: 0; }
-.finished-input { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.finished-input input { font: inherit; padding: 4px 6px; }
 .finished-buttons { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 
 /* Removing quotes. */
-.undo-bar { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--rule); background: var(--paper-2, transparent); font-size: 0.95em; }
+.undo-bar { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--rule); background: var(--surface); font-size: 0.95em; }
 .remove-quote { margin-left: auto; color: var(--muted); font-size: 0.9em; }
 .remove-row { margin-top: 28px; }
 .removed-list li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
