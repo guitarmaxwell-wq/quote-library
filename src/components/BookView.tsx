@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { joinNames } from '../lib/authors';
 import { colorsOf } from '../lib/covers';
 import { authorLabel, filterQuotes, type Filters } from '../lib/query';
@@ -38,17 +38,32 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
   const [infoOpen, setInfoOpen] = useState(false);
   const finished = finishedLabel(book.finishedOn);
 
+  // The cover is as tall as the title, author and finished lines (which may wrap), in a 2:3 shape.
+  const textRef = useRef<HTMLDivElement>(null);
+  const [coverHeight, setCoverHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    const measure = () => setCoverHeight(el.getBoundingClientRect().height);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <div className="book-view">
       <button className="link back" onClick={() => history.back()}>‹ Back to the shelf</button>
       <div className="book-head-wrap">
         <header className="book-head" style={{ ['--cover' as string]: main }}>
-          {book.coverUrl ? (
-            <img className="book-cover" src={book.coverUrl} alt="" referrerPolicy="no-referrer" />
-          ) : (
-            <BookIcon book={book} size="medium" />
-          )}
-          <div className="book-head-text">
+          <div className="book-cover-box" style={{ height: coverHeight, width: (coverHeight * 2) / 3 }}>
+            {book.coverUrl ? (
+              <img className="book-cover" src={book.coverUrl} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <BookIcon book={book} size="medium" />
+            )}
+          </div>
+          <div className="book-head-text" ref={textRef}>
             <h1 className="book-title">{shortTitle(book.title)}</h1>
             <button className="link book-author" onClick={() => onFilter({ author: book.author ?? '' })}>
               {authorLabel(book.author)}
