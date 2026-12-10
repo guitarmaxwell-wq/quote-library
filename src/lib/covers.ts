@@ -31,6 +31,16 @@ export async function findOpenLibraryCover(title: string, author: string | null)
   return id ? `https://covers.openlibrary.org/b/id/${id}-M.jpg` : null;
 }
 
+/** Typical page count of the book across editions, from Open Library (null if unknown). */
+export async function findOpenLibraryPages(title: string, author: string | null): Promise<number | null> {
+  const params = new URLSearchParams({ title: searchTitle(title), limit: '10', fields: 'number_of_pages_median' });
+  if (author) params.set('author', author.split(' ').slice(-1)[0]);
+  const res = await fetch(`https://openlibrary.org/search.json?${params}`);
+  if (!res.ok) throw new Error(`Open Library ${res.status}`);
+  const data = (await res.json()) as { docs?: { number_of_pages_median?: number }[] };
+  return data.docs?.find((d) => d.number_of_pages_median)?.number_of_pages_median ?? null;
+}
+
 const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const saturation = ({ r, g, b }: { r: number; g: number; b: number }) => {

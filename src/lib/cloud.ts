@@ -21,6 +21,9 @@ export interface BookRow {
   cover_checked_at: string | null;
   notes: Note[];
   finished_on: string[];
+  page_count: number | null;
+  pages_checked_at: string | null;
+  shelf_position: number | null;
   created_at: string;
 }
 
@@ -58,7 +61,7 @@ export interface FolderRow {
   created_at: string;
 }
 
-export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,notes,finished_on,created_at';
+export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,notes,finished_on,page_count,pages_checked_at,shelf_position,created_at';
 export const QUOTE_COLUMNS =
   'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,removed,marks,created_at,updated_at';
 export const FOLDER_COLUMNS = 'id,name,position,created_at';
@@ -75,6 +78,9 @@ export const toBookRow = (b: Book): BookRow => ({
   cover_checked_at: b.coverCheckedAt,
   notes: b.notes,
   finished_on: b.finishedOn,
+  page_count: b.pageCount,
+  pages_checked_at: b.pagesCheckedAt,
+  shelf_position: b.shelfPosition,
   created_at: b.createdAt,
 });
 
@@ -90,6 +96,9 @@ export const fromBookRow = (r: BookRow): Book => ({
   coverCheckedAt: r.cover_checked_at ?? null,
   notes: Array.isArray(r.notes) ? r.notes : [],
   finishedOn: r.finished_on ?? [],
+  pageCount: r.page_count ?? null,
+  pagesCheckedAt: r.pages_checked_at ?? null,
+  shelfPosition: r.shelf_position ?? null,
   createdAt: r.created_at,
 });
 

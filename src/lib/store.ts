@@ -44,6 +44,9 @@ function migrate(lib: Library): Library {
     b.coverCheckedAt ??= null;
     b.notes ??= [];
     b.finishedOn ??= [];
+    b.pageCount ??= null;
+    b.pagesCheckedAt ??= null;
+    b.shelfPosition ??= null;
   }
   lib.folders ??= [];
   return upgradeLibrary(lib);
@@ -82,7 +85,7 @@ function write(key: string, lib: Library) {
 }
 
 export type BookPatch = Partial<
-  Pick<Book, 'title' | 'author' | 'translators' | 'hidden' | 'coverUrl' | 'coverColors' | 'coverCheckedAt' | 'notes' | 'finishedOn'>
+  Pick<Book, 'title' | 'author' | 'translators' | 'hidden' | 'coverUrl' | 'coverColors' | 'coverCheckedAt' | 'notes' | 'finishedOn' | 'pageCount' | 'pagesCheckedAt' | 'shelfPosition'>
 >;
 
 export type SyncState =

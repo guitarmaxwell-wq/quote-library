@@ -79,6 +79,12 @@ export interface Book {
   notes: Note[];
   /** Days I finished the book (YYYY-MM-DD), oldest first; several for rereads. */
   finishedOn: string[];
+  /** Number of pages (Open Library, or set by me); sizes the spine. */
+  pageCount: number | null;
+  /** When a page-count lookup was last tried. */
+  pagesCheckedAt: string | null;
+  /** Where I put the book on the shelf (0 = first); null until I move books around. */
+  shelfPosition: number | null;
 }
 
 /** A dated note on a quote or book, like a comment. Can't be edited; striking it out hides the text. */

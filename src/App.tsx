@@ -12,6 +12,7 @@ import { LibraryView } from './components/LibraryView';
 import { QuoteDetail } from './components/QuoteDetail';
 import { TitleQueue } from './components/TitleQueue';
 import { visibleLibrary } from './lib/books';
+import { positionChanges } from './lib/shelf';
 import type { MergeResult } from './lib/merge';
 import { useHashRoute, navigate } from './lib/router';
 import { filterQuotes, type Filters, type SortKey } from './lib/query';
@@ -283,6 +284,9 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
         tab={route.split('/')[2] ?? 'shelf'}
         onShow={showOnly}
         onCreateFolder={createFolder}
+        onReorderShelf={(ids) =>
+          positionChanges(visible.books, ids).forEach(({ id, shelfPosition }) => updateBook(id, { shelfPosition }))
+        }
       />
     );
   } else {

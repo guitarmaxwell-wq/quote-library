@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { joinNames } from '../lib/authors';
-import { colorsOf, inkOn } from '../lib/covers';
 import { authorLabel, countBy, type Filters } from '../lib/query';
 import { navigate } from '../lib/router';
 import type { Book, Folder, Library } from '../lib/types';
 import { BookIcon } from './BookIcon';
+import { Bookshelf } from './Bookshelf';
 import { shortTitle } from '../lib/titles';
 
 interface Props {
@@ -14,11 +14,12 @@ interface Props {
   tab: string;
   onShow: (f: Filters) => void;
   onCreateFolder: (name: string) => string;
+  onReorderShelf: (ids: string[]) => void;
 }
 
 const surname = (author: string | null) => (author ? author.replace(/,.*$/, '').trim().split(' ').pop()! : '￿');
 
-export function BrowseView({ lib, hiddenCount, tab, onShow, onCreateFolder }: Props) {
+export function BrowseView({ lib, hiddenCount, tab, onShow, onCreateFolder, onReorderShelf }: Props) {
   const perBook = useMemo(() => countBy(lib.quotes, (q) => [q.bookId]), [lib.quotes]);
   const current = tab === 'authors' || tab === 'folders' ? tab : 'shelf';
 
@@ -33,95 +34,13 @@ export function BrowseView({ lib, hiddenCount, tab, onShow, onCreateFolder }: Pr
         ))}
       </div>
 
-      {current === 'shelf' && <Bookshelf books={lib.books} perBook={perBook} />}
+      {current === 'shelf' && <Bookshelf books={lib.books} perBook={perBook} onReorder={onReorderShelf} />}
       {current === 'authors' && <Authors lib={lib} perBook={perBook} onShow={onShow} />}
       {current === 'folders' && <FolderList lib={lib} onCreate={onCreateFolder} />}
 
       <a className="manage-link" href="#/books">
         Manage books{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''} ›
       </a>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// The shelf: one spine per book, in its cover's colours. Tap a spine to take the book out.
-// ---------------------------------------------------------------------------
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(360);
-  useEffect(() => {
-    if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
-    ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, width };
-}
-
-/** Spine size from the book: thicker with more quotes, height varies a little by title. */
-function spineSize(book: Book, quotes: number) {
-  let h = 0;
-  for (const ch of book.title) h = (h * 33 + ch.charCodeAt(0)) | 0;
-  return { width: Math.round(30 + Math.min(22, Math.log2(1 + quotes) * 4)), height: 150 + (Math.abs(h) % 5) * 10 };
-}
-
-function Bookshelf({ books, perBook }: { books: Book[]; perBook: Map<string, number> }) {
-  const { ref, width } = useWidth<HTMLDivElement>();
-  const [pulling, setPulling] = useState<string | null>(null);
-  const ordered = useMemo(
-    () => [...books].sort((a, b) => surname(a.author).localeCompare(surname(b.author)) || a.title.localeCompare(b.title)),
-    [books],
-  );
-
-  // Fill each shelf until the next spine wouldn't fit.
-  const rows: Book[][] = [];
-  let row: Book[] = [];
-  let used = 0;
-  for (const b of ordered) {
-    const w = spineSize(b, perBook.get(b.id) ?? 0).width + 3;
-    if (row.length && used + w > width - 8) {
-      rows.push(row);
-      row = [];
-      used = 0;
-    }
-    row.push(b);
-    used += w;
-  }
-  if (row.length) rows.push(row);
-
-  const open = (id: string) => {
-    setPulling(id);
-    // Let the spine slide out before opening the book.
-    setTimeout(() => navigate(`/shelf/${id}`), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
-  };
-
-  if (!books.length) return <p className="empty">No books on the shelf yet. Import some highlights.</p>;
-
-  return (
-    <div className="bookshelf" ref={ref}>
-      {rows.map((r, i) => (
-        <div className="shelf-row" key={i}>
-          {r.map((b) => {
-            const n = perBook.get(b.id) ?? 0;
-            const { width: w, height: h } = spineSize(b, n);
-            const [main, second] = colorsOf(b);
-            return (
-              <button
-                key={b.id}
-                className={pulling === b.id ? 'spine pulling' : 'spine'}
-                style={{ width: w, height: h, background: main, color: inkOn(main), ['--band' as string]: second }}
-                onClick={() => open(b.id)}
-                aria-label={`${b.title} by ${authorLabel(b.author)}, ${n} ${n === 1 ? 'quote' : 'quotes'}`}
-              >
-                <span className="spine-title">{shortTitle(b.title)}</span>
-                <span className="spine-author">{surname(b.author) === '￿' ? '' : surname(b.author)}</span>
-              </button>
-            );
-          })}
-        </div>
-      ))}
     </div>
   );
 }

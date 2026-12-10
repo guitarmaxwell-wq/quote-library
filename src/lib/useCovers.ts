@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { coverColors, findOpenLibraryCover } from './covers';
+import { coverColors, findOpenLibraryCover, findOpenLibraryPages } from './covers';
 import type { BookPatch } from './store';
 import type { Book } from './types';
 
@@ -16,11 +16,13 @@ export function useCoverFinder(books: Book[], updateBook: (id: string, patch: Bo
 
   useEffect(() => {
     if (!enabled || running.current) return;
-    const key = (b: Book) => `${b.id}|${b.coverUrl ?? ''}|${b.coverCheckedAt ?? ''}`;
+    const key = (b: Book) => `${b.id}|${b.coverUrl ?? ''}|${b.coverCheckedAt ?? ''}|${b.pagesCheckedAt ?? ''}`;
+    const needsPages = (b: Book) => b.pageCount === null && !b.pagesCheckedAt;
     const due = (b: Book) =>
       !tried.current.has(key(b)) &&
       ((!b.coverUrl && (!b.coverCheckedAt || Date.now() - Date.parse(b.coverCheckedAt) > RETRY_AFTER_MS)) ||
-        (b.coverUrl && b.coverColors === null));
+        (b.coverUrl && b.coverColors === null) ||
+        needsPages(b));
     const queue = books.filter(due);
     if (!queue.length) return;
     running.current = true;
@@ -28,6 +30,11 @@ export function useCoverFinder(books: Book[], updateBook: (id: string, patch: Bo
       for (const b of queue) {
         tried.current.add(key(b));
         try {
+          if (needsPages(b)) {
+            updateBook(b.id, { pageCount: await findOpenLibraryPages(b.title, b.author), pagesCheckedAt: new Date().toISOString() });
+          }
+          const wantsCover = !b.coverUrl && (!b.coverCheckedAt || Date.now() - Date.parse(b.coverCheckedAt) > RETRY_AFTER_MS);
+          if (!wantsCover && !(b.coverUrl && b.coverColors === null)) continue;
           let url = b.coverUrl;
           if (!url) {
             url = await findOpenLibraryCover(b.title, b.author);

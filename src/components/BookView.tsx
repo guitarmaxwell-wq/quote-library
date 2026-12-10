@@ -84,6 +84,7 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
             {extras.subtitle && <p className="book-subtitle">{extras.subtitle}</p>}
             {book.translators?.length ? <p>Translated by {joinNames(book.translators)}</p> : null}
             {extras.notes.length > 0 && <p className="book-edition">{extras.notes.join(' · ')}</p>}
+            {book.pageCount ? <p>{book.pageCount} pages</p> : null}
             <p>
               {quotes.length} {quotes.length === 1 ? 'quotation' : 'quotations'}
             </p>

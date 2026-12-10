@@ -64,6 +64,9 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
   const initialTranslators = (book.translators ?? []).join(', ');
   const [translators, setTranslators] = useState(initialTranslators);
   const [otherId, setOtherId] = useState('');
+  const initialPages = book.pageCount ? String(book.pageCount) : '';
+  const [pages, setPages] = useState(initialPages);
+  const pagesValue = /^\d+$/.test(pages.trim()) && Number(pages) > 0 ? Number(pages) : null;
 
   const count = lib.quotes.filter((q) => q.bookId === book.id && !q.removed).length;
   const removed = lib.quotes.filter((q) => q.bookId === book.id && q.removed);
@@ -76,7 +79,11 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
   const likely = others.filter((b) => firstWord && b.title.toLowerCase().includes(firstWord));
   const rest = others.filter((b) => !likely.includes(b));
 
-  const dirty = title.trim() !== book.title || author.trim() !== (book.author ?? '') || translators !== initialTranslators;
+  const dirty =
+    title.trim() !== book.title ||
+    author.trim() !== (book.author ?? '') ||
+    translators !== initialTranslators ||
+    pages.trim() !== initialPages;
 
   const other = lib.books.find((b) => b.id === otherId);
   const otherCount = other ? lib.quotes.filter((q) => q.bookId === other.id).length : 0;
@@ -104,6 +111,10 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
         </span>
         <input value={translators} onChange={(e) => setTranslators(e.target.value)} />
       </label>
+      <label className="field">
+        <span>Pages</span>
+        <input value={pages} inputMode="numeric" onChange={(e) => setPages(e.target.value.replace(/\D/g, ''))} />
+      </label>
       <button
         className="button"
         disabled={!dirty || !title.trim()}
@@ -112,6 +123,9 @@ export function BookDetail({ book, lib, onUpdateBook, onCombine, onShow, onResto
             title: title.trim(),
             author: author.trim() || null,
             translators: splitNames(translators),
+            // An emptied field means "unknown"; it isn't looked up again.
+            pageCount: pagesValue,
+            pagesCheckedAt: book.pagesCheckedAt ?? new Date().toISOString(),
           })
         }
       >
