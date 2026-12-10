@@ -60,6 +60,8 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
 
   const [pulling, setPulling] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  // The book just put down stays down (no hover lift) until the pointer leaves it.
+  const [settled, setSettled] = useState<string | null>(null);
   const drag = useRef<Drag | null>(null);
   const spines = useRef(new Map<string, HTMLButtonElement>());
   const justDragged = useRef(false);
@@ -115,7 +117,13 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
     if (!d) return;
     if (d.timer) clearTimeout(d.timer);
     const el = spines.current.get(d.id);
-    if (el) el.style.transform = '';
+    if (el && d.active) {
+      // Ease from where it was let go down into its slot.
+      el.style.transition = 'transform 0.2s ease-out';
+      el.style.transform = '';
+      el.addEventListener('transitionend', () => (el.style.transition = ''), { once: true });
+      setSettled(d.id);
+    }
     if (d.active) {
       justDragged.current = true;
       setTimeout(() => (justDragged.current = false), 0);
@@ -196,6 +204,7 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
 
   const open = (id: string) => {
     if (justDragged.current) return;
+    setSettled(null);
     setPulling(id);
     // Let the spine slide out before opening the book.
     setTimeout(() => navigate(`/shelf/${id}`), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
@@ -211,7 +220,7 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
             const b = byId.get(id)!;
             const n = perBook.get(b.id) ?? 0;
             const [main, second] = colorsOf(b);
-            const cls = ['spine', pulling === b.id && 'pulling', dragging === b.id && 'dragging'].filter(Boolean).join(' ');
+            const cls = ['spine', pulling === b.id && 'pulling', dragging === b.id && 'dragging', settled === b.id && 'settled'].filter(Boolean).join(' ');
             return (
               <button
                 key={b.id}
@@ -229,6 +238,7 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
                 }}
                 onPointerDown={(e) => onPointerDown(e, b.id)}
                 onContextMenu={(e) => e.preventDefault()}
+                onPointerLeave={() => settled === b.id && setSettled(null)}
                 onClick={() => open(b.id)}
                 aria-label={`${b.title} by ${authorLabel(b.author)}, ${n} ${n === 1 ? 'quote' : 'quotes'}`}
               >
