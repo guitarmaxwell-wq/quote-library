@@ -99,6 +99,7 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
       coverUrl: pb.coverUrl ?? null,
       coverColors: null,
       coverCheckedAt: null,
+      notes: [],
     };
     newBooks.push(b);
     bookIdByKey.set(pb.key, b.id);

@@ -3,9 +3,10 @@ import { joinNames } from '../lib/authors';
 import { sourceLabel } from '../lib/books';
 import { isFullyMarked, removeMark, selectionOffsets, toggleMark } from '../lib/marks';
 import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../lib/query';
-import type { Book, Folder, Note, Quote } from '../lib/types';
+import type { Book, Folder, Quote } from '../lib/types';
 import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
+import { NotesThread, addNote, strikeNote } from './NotesThread';
 import { locationLabel } from './QuoteCard';
 import { shortTitle } from '../lib/titles';
 
@@ -17,9 +18,6 @@ interface Props {
   onFilter: (f: Filters) => void;
   onCreateFolder: (name: string) => string;
 }
-
-const noteDate = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreateFolder }: Props) {
   const initialSubjects = q.subjects.map(displayTag).join(', ');
@@ -139,7 +137,13 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
         </span>
       </div>
 
-      <NotesThread notes={q.notes} onChange={(notes) => onSave(q.id, { notes })} />
+      <NotesThread
+        notes={q.notes}
+        heading="Notes"
+        intro="What does this passage make you think? Your notes are dated, so you can look back later."
+        onPost={(text) => onSave(q.id, { notes: addNote(q.notes, text) })}
+        onStrike={(id) => onSave(q.id, { notes: strikeNote(q.notes, id) })}
+      />
 
       <FolderPicker
         folders={folders}
@@ -179,87 +183,6 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
         <p className="raw-note">From the Kindle edition “{sourceLabel(q.sourceKey)}”</p>
       )}
     </div>
-  );
-}
-
-/**
- * Dated notes, like comments: type and press Enter to post (Shift+Enter for a new line).
- * Notes can't be edited. Striking one out hides its words but keeps the date, so you can still
- * see there was a thought on that day.
- */
-function NotesThread({ notes, onChange }: { notes: Note[]; onChange: (notes: Note[]) => void }) {
-  const [draft, setDraft] = useState('');
-  const [confirming, setConfirming] = useState<string | null>(null);
-
-  const post = () => {
-    const text = draft.trim();
-    if (!text) return;
-    onChange([...notes, { id: crypto.randomUUID(), text, createdAt: new Date().toISOString(), struck: false }]);
-    setDraft('');
-  };
-
-  return (
-    <section className="notes">
-      <h2 className="section-title">Notes</h2>
-      {notes.length === 0 && <p className="muted small">What does this passage make you think? Your notes are dated, so you can look back later.</p>}
-      <ol className="note-list">
-        {notes.map((n) => (
-          <li key={n.id} className={n.struck ? 'note struck' : 'note'}>
-            <div className="note-date">{noteDate(n.createdAt)}</div>
-            {n.struck ? (
-              <p className="note-text redacted" aria-label="Struck-out note">
-                {/* Same length as the original, but unreadable. */}
-                {n.text.replace(/\S/g, '█')}
-              </p>
-            ) : (
-              <p className="note-text">{n.text}</p>
-            )}
-            {!n.struck &&
-              (confirming === n.id ? (
-                <span className="note-confirm">
-                  Strike this note out? Its words will be hidden for good.{' '}
-                  <button
-                    className="link"
-                    onClick={() => {
-                      onChange(notes.map((x) => (x.id === n.id ? { ...x, struck: true } : x)));
-                      setConfirming(null);
-                    }}
-                  >
-                    Strike out
-                  </button>{' '}
-                  ·{' '}
-                  <button className="link" onClick={() => setConfirming(null)}>
-                    Keep
-                  </button>
-                </span>
-              ) : (
-                <button className="link note-strike" onClick={() => setConfirming(n.id)}>
-                  Strike out
-                </button>
-              ))}
-          </li>
-        ))}
-      </ol>
-      <div className="note-compose">
-        <textarea
-          rows={2}
-          value={draft}
-          placeholder="Add a note…"
-          enterKeyHint="send"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              post();
-            }
-          }}
-        />
-        <button className="button" disabled={!draft.trim()} onClick={post}>
-          Post
-        </button>
-      </div>
-      <p className="muted small note-hint">Enter posts the note · Shift+Enter for a new line</p>
-    </section>
   );
 }
 

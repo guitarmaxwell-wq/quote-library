@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { joinNames } from '../lib/authors';
 import { colorsOf } from '../lib/covers';
 import { authorLabel, filterQuotes, type Filters } from '../lib/query';
+import type { BookPatch } from '../lib/store';
 import type { Book, Library } from '../lib/types';
 import { shortTitle, titleExtras } from '../lib/titles';
 import { BookIcon } from './BookIcon';
 import { QuoteCard } from './QuoteCard';
+import { NotesThread, addNote, strikeNote } from './NotesThread';
 
 interface Props {
   book: Book;
@@ -13,10 +15,11 @@ interface Props {
   booksById: Map<string, Book>;
   onOpen: (id: string) => void;
   onFilter: (f: Filters) => void;
+  onUpdateBook: (id: string, patch: BookPatch) => void;
 }
 
 /** A book taken off the shelf: its cover, and every quote from it in reading order. */
-export function BookView({ book, lib, booksById, onOpen, onFilter }: Props) {
+export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook }: Props) {
   const quotes = useMemo(
     () => filterQuotes(lib.quotes, booksById, '', { bookId: book.id }, 'book'),
     [lib.quotes, booksById, book.id],
@@ -56,6 +59,24 @@ export function BookView({ book, lib, booksById, onOpen, onFilter }: Props) {
           </p>
         </div>
       </header>
+      <NotesThread
+        className="final-thoughts"
+        heading="Final thoughts"
+        intro="Finished it? What will you remember about this book?"
+        placeholder="Your final thoughts…"
+        notes={book.notes.filter((n) => n.final)}
+        onPost={(text) => onUpdateBook(book.id, { notes: addNote(book.notes, text, { final: true }) })}
+        onStrike={(id) => onUpdateBook(book.id, { notes: strikeNote(book.notes, id) })}
+      />
+      <NotesThread
+        heading="Notes on the book"
+        intro="Thoughts on the book as a whole, as you read. Each note is dated."
+        placeholder="Add a note on the book…"
+        notes={book.notes.filter((n) => !n.final)}
+        onPost={(text) => onUpdateBook(book.id, { notes: addNote(book.notes, text) })}
+        onStrike={(id) => onUpdateBook(book.id, { notes: strikeNote(book.notes, id) })}
+      />
+      <h2 className="section-title book-quotes-title">Quotations</h2>
       <div className="list">
         {quotes.map((q) => (
           <QuoteCard key={q.id} quote={q} book={book} onOpen={onOpen} onFilter={onFilter} />

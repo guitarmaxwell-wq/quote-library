@@ -19,6 +19,7 @@ export interface BookRow {
   cover_url: string | null;
   cover_colors: string[] | null;
   cover_checked_at: string | null;
+  notes: Note[];
   created_at: string;
 }
 
@@ -55,7 +56,7 @@ export interface FolderRow {
   created_at: string;
 }
 
-export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,created_at';
+export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,notes,created_at';
 export const QUOTE_COLUMNS =
   'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,marks,created_at,updated_at';
 export const FOLDER_COLUMNS = 'id,name,position,created_at';
@@ -70,6 +71,7 @@ export const toBookRow = (b: Book): BookRow => ({
   cover_url: b.coverUrl,
   cover_colors: b.coverColors,
   cover_checked_at: b.coverCheckedAt,
+  notes: b.notes,
   created_at: b.createdAt,
 });
 
@@ -83,6 +85,7 @@ export const fromBookRow = (r: BookRow): Book => ({
   coverUrl: r.cover_url ?? null,
   coverColors: r.cover_colors ?? null,
   coverCheckedAt: r.cover_checked_at ?? null,
+  notes: Array.isArray(r.notes) ? r.notes : [],
   createdAt: r.created_at,
 });
 

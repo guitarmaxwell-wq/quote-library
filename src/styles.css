@@ -571,3 +571,9 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 /* The book page: the subtitle and publisher notes that lists leave out. */
 .book-subtitle { margin: 2px 0 8px; font-style: italic; color: var(--muted); }
 .book-edition { font-style: italic; }
+
+/* Book page: final thoughts stand out like the daily quote box; then notes on the book. */
+.book-view .notes { margin-top: 22px; }
+.final-thoughts { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; padding: 14px 16px 6px; margin-top: 26px; }
+.final-thoughts .note-text { font-size: 1.12em; line-height: 1.55; }
+.book-quotes-title { margin-top: 30px; }

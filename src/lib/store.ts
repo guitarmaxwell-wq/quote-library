@@ -41,6 +41,7 @@ function migrate(lib: Library): Library {
     b.coverUrl ??= null;
     b.coverColors ??= null;
     b.coverCheckedAt ??= null;
+    b.notes ??= [];
   }
   lib.folders ??= [];
   return upgradeLibrary(lib);
@@ -79,7 +80,7 @@ function write(key: string, lib: Library) {
 }
 
 export type BookPatch = Partial<
-  Pick<Book, 'title' | 'author' | 'translators' | 'hidden' | 'coverUrl' | 'coverColors' | 'coverCheckedAt'>
+  Pick<Book, 'title' | 'author' | 'translators' | 'hidden' | 'coverUrl' | 'coverColors' | 'coverCheckedAt' | 'notes'>
 >;
 
 export type SyncState =

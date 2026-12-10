@@ -230,7 +230,7 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
   } else if (route.startsWith('/shelf/')) {
     const b = booksById.get(route.slice(7));
     page = b ? (
-      <BookView key={b.id} book={b} lib={visible} booksById={booksById} onOpen={openQuote} onFilter={addFilter} />
+      <BookView key={b.id} book={b} lib={visible} booksById={booksById} onOpen={openQuote} onFilter={addFilter} onUpdateBook={updateBook} />
     ) : (
       <p className="empty">This book isn't on the shelf.</p>
     );
