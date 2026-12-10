@@ -42,15 +42,6 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
     return relatedByMeaning(queryVector, inFilters, new Set(results.map((q) => q.id)));
   }, [queryVector, lib.quotes, booksById, filters, sort, results]);
 
-  const authors = useMemo(() => [...new Set(lib.books.map((b) => b.author ?? ''))].sort(), [lib.books]);
-  const books = useMemo(
-    () =>
-      lib.books
-        .filter((b) => filters.author === undefined || (b.author ?? '') === filters.author)
-        .sort((a, b) => a.title.localeCompare(b.title)),
-    [lib.books, filters.author],
-  );
-
   const clear = (k: keyof Filters) => {
     const next = { ...filters };
     delete next[k];
@@ -93,20 +84,22 @@ export function LibraryView({ lib, totalQuotes, booksById, query, setQuery, filt
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search"
         />
-        <div className="filters">
-          <FilterSelect
-            label="Author"
-            value={filters.author}
-            options={authors.map((a) => [a, authorLabel(a || null)])}
-            onChange={(v) => (v === undefined ? clear('author') : setFilters({ ...filters, author: v, bookId: undefined }))}
-          />
-          <FilterSelect
-            label="Book"
-            value={filters.bookId}
-            options={books.map((b) => [b.id, shortTitle(b.title)])}
-            onChange={(v) => (v === undefined ? clear('bookId') : setFilters({ ...filters, bookId: v }))}
-          />
-        </div>
+        {(filters.author !== undefined || filters.bookId) && (
+          <div className="filters">
+            {filters.author !== undefined && (
+              <button className="filter active" onClick={() => clear('author')} aria-label="Show all authors">
+                <span className="filter-text">{authorLabel(filters.author || null)}</span>
+                <span aria-hidden className="filter-icon">×</span>
+              </button>
+            )}
+            {filters.bookId && (
+              <button className="filter active" onClick={() => clear('bookId')} aria-label="Show all books">
+                <span className="filter-text">{shortTitle(booksById.get(filters.bookId)?.title ?? '')}</span>
+                <span aria-hidden className="filter-icon">×</span>
+              </button>
+            )}
+          </div>
+        )}
         <div className="result-row">
           <span>
             {results.length} {results.length === 1 ? 'quote' : 'quotes'}
@@ -162,7 +155,6 @@ function Masthead({ count, theme, onTheme }: { count: number; theme: ThemeChoice
         {THEME_LABELS[theme]}
       </button>
       <h1 className="masthead-title">The Quote Library</h1>
-      <p className="masthead-motto">All the passages fit to keep</p>
       <div className="dateline">
         <span>Vol. I</span>
         <span>{today}</span>
@@ -171,32 +163,5 @@ function Masthead({ count, theme, onTheme }: { count: number; theme: ThemeChoice
         </span>
       </div>
     </div>
-  );
-}
-
-/** A chip that is a native <select> — thumb-friendly on phones. */
-function FilterSelect(props: {
-  label: string;
-  value: string | undefined;
-  options: [string, string][];
-  onChange: (v: string | undefined) => void;
-}) {
-  const active = props.value !== undefined;
-  const current = props.options.find(([v]) => v === props.value)?.[1];
-  return (
-    <label className={active ? 'filter active' : 'filter'}>
-      <span className="filter-text">{active ? current ?? props.label : props.label}</span>
-      <span aria-hidden className="filter-icon">{active ? '×' : '▾'}</span>
-      <select
-        aria-label={`Filter by ${props.label}`}
-        value={props.value ?? '__all'}
-        onChange={(e) => props.onChange(e.target.value === '__all' ? undefined : e.target.value)}
-      >
-        <option value="__all">All {props.label.toLowerCase()}s</option>
-        {props.options.map(([v, l]) => (
-          <option key={v} value={v}>{l}</option>
-        ))}
-      </select>
-    </label>
   );
 }

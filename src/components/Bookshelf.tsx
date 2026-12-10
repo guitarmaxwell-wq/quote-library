@@ -256,7 +256,12 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
                 onClick={() => open(b.id)}
                 aria-label={`${b.title} by ${authorLabel(b.author)}, ${n} ${n === 1 ? 'quote' : 'quotes'}`}
               >
-                <span className="spine-title">{shortTitle(b.title)}</span>
+                <span className="spine-title">
+                  {/* Laid out as ordinary text, then turned on its side, so it reads like a spine everywhere. */}
+                  <span className="spine-title-text" style={{ width: spineHeight(b.title) - 56 }}>
+                    {shortTitle(b.title)}
+                  </span>
+                </span>
                 <span className="spine-author">{surname(b.author)}</span>
               </button>
             );
