@@ -8,6 +8,9 @@ export const noteDate = (iso: string) =>
 const DELETE_WINDOW_MS = 10 * 60 * 1000;
 const isFresh = (n: Note) => Date.now() - Date.parse(n.createdAt) < DELETE_WINDOW_MS;
 
+/** Phones and tablets: Enter makes a new line there, so a note is only sent with Post. */
+const touchKeyboard = () => matchMedia('(pointer: coarse)').matches;
+
 interface Props {
   /** The notes, stored oldest first; shown newest first. */
   notes: Note[];
@@ -21,7 +24,8 @@ interface Props {
 }
 
 /**
- * Dated notes, like comments: type and press Enter to post (Shift+Enter for a new line).
+ * Dated notes, like comments: on a computer Enter posts (Shift+Enter for a new line); on a phone
+ * Enter is a new line and Post sends.
  * Notes can't be edited. Striking one out hides its words but keeps the date, so you can still
  * see there was a thought on that day.
  */
@@ -45,10 +49,10 @@ export function NotesThread({ notes, onPost, onStrike, onDelete, heading, placeh
           value={draft}
           placeholder={placeholder}
           aria-label={placeholder}
-          enterKeyHint="send"
+          enterKeyHint={touchKeyboard() ? 'enter' : 'send'}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !touchKeyboard()) {
               e.preventDefault();
               post();
             }
