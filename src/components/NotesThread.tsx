@@ -4,11 +4,16 @@ import type { Note } from '../lib/types';
 export const noteDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+/** A note this new can still be deleted outright (a slip of the thumb); older ones are struck out. */
+const DELETE_WINDOW_MS = 10 * 60 * 1000;
+const isFresh = (n: Note) => Date.now() - Date.parse(n.createdAt) < DELETE_WINDOW_MS;
+
 interface Props {
   /** The notes, stored oldest first; shown newest first. */
   notes: Note[];
   onPost: (text: string) => void;
   onStrike: (id: string) => void;
+  onDelete: (id: string) => void;
   heading?: string;
   placeholder?: string;
   postLabel?: string;
@@ -20,7 +25,7 @@ interface Props {
  * Notes can't be edited. Striking one out hides its words but keeps the date, so you can still
  * see there was a thought on that day.
  */
-export function NotesThread({ notes, onPost, onStrike, heading, placeholder = 'Add a note…', postLabel = 'Post', className = '' }: Props) {
+export function NotesThread({ notes, onPost, onStrike, onDelete, heading, placeholder = 'Add a note…', postLabel = 'Post', className = '' }: Props) {
   const [draft, setDraft] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
 
@@ -66,7 +71,16 @@ export function NotesThread({ notes, onPost, onStrike, heading, placeholder = 'A
             ) : (
               <p className="note-text">{n.text}</p>
             )}
-            {!n.struck &&
+            {!n.struck && isFresh(n) && confirming !== n.id ? (
+              <button
+                className="link note-strike"
+                // Re-checked on tap, in case the page sat open past the window.
+                onClick={() => (isFresh(n) ? onDelete(n.id) : setConfirming(n.id))}
+              >
+                Delete
+              </button>
+            ) : (
+            !n.struck &&
               (confirming === n.id ? (
                 <span className="note-confirm">
                   Strike this note out? Its words will be hidden for good.{' '}
@@ -88,7 +102,8 @@ export function NotesThread({ notes, onPost, onStrike, heading, placeholder = 'A
                 <button className="link note-strike" onClick={() => setConfirming(n.id)}>
                   Strike out
                 </button>
-              ))}
+              ))
+            )}
           </li>
         ))}
       </ol>
@@ -101,4 +116,5 @@ export const addNote = (notes: Note[], text: string, extra: Partial<Note> = {}):
   ...notes,
   { id: crypto.randomUUID(), text, createdAt: new Date().toISOString(), struck: false, ...extra },
 ];
+export const deleteNote = (notes: Note[], id: string): Note[] => notes.filter((n) => n.id !== id);
 export const strikeNote = (notes: Note[], id: string): Note[] => notes.map((n) => (n.id === id ? { ...n, struck: true } : n));

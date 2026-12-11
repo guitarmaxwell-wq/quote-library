@@ -7,7 +7,7 @@ import type { Book, Library } from '../lib/types';
 import { shortTitle, titleExtras } from '../lib/titles';
 import { BookIcon } from './BookIcon';
 import { QuoteCard } from './QuoteCard';
-import { NotesThread, addNote, strikeNote } from './NotesThread';
+import { NotesThread, addNote, deleteNote, strikeNote } from './NotesThread';
 import { FinishedEditor, finishedLabel } from './FinishedDates';
 import { dayKey } from '../lib/daily';
 
@@ -106,6 +106,7 @@ export function BookView({ book, lib, booksById, onOpen, onFilter, onUpdateBook 
         notes={book.notes}
         onPost={(text) => onUpdateBook(book.id, { notes: addNote(book.notes, text) })}
         onStrike={(id) => onUpdateBook(book.id, { notes: strikeNote(book.notes, id) })}
+        onDelete={(id) => onUpdateBook(book.id, { notes: deleteNote(book.notes, id) })}
       />
       <hr className="book-quotes-rule" />
       <div className="list">

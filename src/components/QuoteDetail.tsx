@@ -8,7 +8,7 @@ import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
 import { ConfirmButton } from './ConfirmButton';
 import { LinkedQuotes } from './LinkedQuotes';
-import { NotesThread, addNote, strikeNote } from './NotesThread';
+import { NotesThread, addNote, deleteNote, strikeNote } from './NotesThread';
 import { locationLabel } from './QuoteCard';
 import { shortTitle } from '../lib/titles';
 
@@ -191,6 +191,7 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
         heading="Notes"
         onPost={(text) => onSave(q.id, { notes: addNote(q.notes, text) })}
         onStrike={(id) => onSave(q.id, { notes: strikeNote(q.notes, id) })}
+        onDelete={(id) => onSave(q.id, { notes: deleteNote(q.notes, id) })}
       />
 
       <LinkedQuotes
