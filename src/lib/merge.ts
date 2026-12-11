@@ -148,6 +148,7 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
         personalNote: null,
         notes: [],
         folderIds: [],
+        ideaIds: [],
         removed: false,
         marks: [],
         createdAt: now,

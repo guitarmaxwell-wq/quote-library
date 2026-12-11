@@ -103,6 +103,14 @@ export interface Folder {
   createdAt: string;
 }
 
+/** Quotes I linked because they say the same thing in different words. */
+export interface Idea {
+  id: string;
+  /** Optional line naming the shared idea. */
+  name: string | null;
+  createdAt: string;
+}
+
 export interface Quote {
   id: string;
   bookId: string;
@@ -135,6 +143,8 @@ export interface Quote {
   notes: Note[];
   /** Folders this quote is in. */
   folderIds: string[];
+  /** Ideas (groups of linked quotes) this quote is in. */
+  ideaIds: string[];
   /**
    * Removed by me: left out everywhere, but kept so a later import recognises it and doesn't
    * add it back. Can be brought back from Book settings.
@@ -151,4 +161,6 @@ export interface Library {
   quotes: Quote[];
   /** My folders (missing in libraries saved by older versions). */
   folders?: Folder[];
+  /** My linked ideas (missing in libraries saved by older versions). */
+  ideas?: Idea[];
 }

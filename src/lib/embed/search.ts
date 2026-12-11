@@ -31,3 +31,19 @@ export function relatedByMeaning(query: Float32Array, quotes: Quote[], skip: Rea
     .slice(0, MAX_RELATED)
     .map((s) => s.q);
 }
+
+/** The quotes closest in meaning to `quote`, best first (no minimum score), excluding `skip`. */
+export function closestQuotes(quote: Quote, quotes: Quote[], skip: ReadonlySet<string>, n = 5): Quote[] {
+  const v = vectorOf(quote);
+  if (!v) return [];
+  const scored: { q: Quote; score: number }[] = [];
+  for (const q of quotes) {
+    if (q.id === quote.id || skip.has(q.id)) continue;
+    const w = vectorOf(q);
+    if (w) scored.push({ q, score: cosine(v, w) });
+  }
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+    .map((s) => s.q);
+}

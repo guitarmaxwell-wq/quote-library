@@ -4,7 +4,7 @@
 // next push (or Retry) sends it again.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Mark } from './marks';
-import type { Book, Folder, Library, Note, Quote } from './types';
+import type { Book, Folder, Idea, Library, Note, Quote } from './types';
 
 // ---- Row mapping (database snake_case <-> app camelCase). user_id is never sent: the database
 // fills it from the signed-in user on insert, and row-level security checks it. ----
@@ -48,10 +48,17 @@ export interface QuoteRow {
   personal_note: string | null;
   notes: Note[];
   folder_ids: string[];
+  idea_ids: string[];
   removed: boolean;
   marks: Mark[];
   created_at: string;
   updated_at: string;
+}
+
+export interface IdeaRow {
+  id: string;
+  name: string | null;
+  created_at: string;
 }
 
 export interface FolderRow {
@@ -63,8 +70,9 @@ export interface FolderRow {
 
 export const BOOK_COLUMNS = 'id,title,author,hidden,source_keys,translators,cover_url,cover_colors,cover_checked_at,notes,finished_on,page_count,pages_checked_at,shelf_position,created_at';
 export const QUOTE_COLUMNS =
-  'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,removed,marks,created_at,updated_at';
+  'id,book_id,source_key,text,title,subjects,auto_subjects,embedding,tag_version,page,location_start,location_end,highlighted_at,kindle_note_raw,title_edited,subjects_edited,favorite,personal_note,notes,folder_ids,idea_ids,removed,marks,created_at,updated_at';
 export const FOLDER_COLUMNS = 'id,name,position,created_at';
+export const IDEA_COLUMNS = 'id,name,created_at';
 
 export const toBookRow = (b: Book): BookRow => ({
   id: b.id,
@@ -123,6 +131,7 @@ export const toQuoteRow = (q: Quote): QuoteRow => ({
   personal_note: q.personalNote,
   notes: q.notes,
   folder_ids: q.folderIds,
+  idea_ids: q.ideaIds,
   removed: q.removed,
   marks: q.marks,
   created_at: q.createdAt,
@@ -150,6 +159,7 @@ export const fromQuoteRow = (r: QuoteRow): Quote => ({
   personalNote: r.personal_note,
   notes: Array.isArray(r.notes) ? r.notes : [],
   folderIds: r.folder_ids ?? [],
+  ideaIds: r.idea_ids ?? [],
   removed: r.removed ?? false,
   marks: Array.isArray(r.marks) ? r.marks : [],
   createdAt: r.created_at,
@@ -158,6 +168,8 @@ export const fromQuoteRow = (r: QuoteRow): Quote => ({
 
 export const toFolderRow = (f: Folder): FolderRow => ({ id: f.id, name: f.name, position: f.position, created_at: f.createdAt });
 export const fromFolderRow = (r: FolderRow): Folder => ({ id: r.id, name: r.name, position: r.position, createdAt: r.created_at });
+export const toIdeaRow = (i: Idea): IdeaRow => ({ id: i.id, name: i.name, created_at: i.createdAt });
+export const fromIdeaRow = (r: IdeaRow): Idea => ({ id: r.id, name: r.name, createdAt: r.created_at });
 
 // ---- Differences between two library states ----
 
@@ -165,9 +177,11 @@ export interface LibraryDiff {
   upsertBooks: Book[];
   upsertQuotes: Quote[];
   upsertFolders: Folder[];
+  upsertIdeas: Idea[];
   deleteBookIds: string[];
   deleteQuoteIds: string[];
   deleteFolderIds: string[];
+  deleteIdeaIds: string[];
 }
 
 function diffRows<T extends { id: string }>(saved: T[], current: T[]): { upsert: T[]; remove: string[] } {
@@ -187,13 +201,16 @@ export function diffLibraries(saved: Library, current: Library): LibraryDiff {
   const books = diffRows(saved.books, current.books);
   const quotes = diffRows(saved.quotes, current.quotes);
   const folders = diffRows(saved.folders ?? [], current.folders ?? []);
+  const ideas = diffRows(saved.ideas ?? [], current.ideas ?? []);
   return {
     upsertBooks: books.upsert,
     upsertQuotes: quotes.upsert,
     upsertFolders: folders.upsert,
+    upsertIdeas: ideas.upsert,
     deleteBookIds: books.remove,
     deleteQuoteIds: quotes.remove,
     deleteFolderIds: folders.remove,
+    deleteIdeaIds: ideas.remove,
   };
 }
 
@@ -201,9 +218,11 @@ export const isEmptyDiff = (d: LibraryDiff) =>
   !d.upsertBooks.length &&
   !d.upsertQuotes.length &&
   !d.upsertFolders.length &&
+  !d.upsertIdeas.length &&
   !d.deleteBookIds.length &&
   !d.deleteQuoteIds.length &&
-  !d.deleteFolderIds.length;
+  !d.deleteFolderIds.length &&
+  !d.deleteIdeaIds.length;
 
 const CHUNK = 500;
 const chunks = <T,>(items: T[]) => Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, i) => items.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -214,11 +233,13 @@ export async function pushDiff(db: SupabaseClient, d: LibraryDiff): Promise<void
     if (error) throw new Error(error.message);
   };
   for (const c of chunks(d.upsertFolders)) check(await db.from('folders').upsert(c.map(toFolderRow)));
+  for (const c of chunks(d.upsertIdeas)) check(await db.from('ideas').upsert(c.map(toIdeaRow)));
   for (const c of chunks(d.upsertBooks)) check(await db.from('books').upsert(c.map(toBookRow)));
   for (const c of chunks(d.upsertQuotes)) check(await db.from('quotes').upsert(c.map(toQuoteRow)));
   for (const c of chunks(d.deleteQuoteIds)) check(await db.from('quotes').delete().in('id', c));
   for (const c of chunks(d.deleteBookIds)) check(await db.from('books').delete().in('id', c));
   for (const c of chunks(d.deleteFolderIds)) check(await db.from('folders').delete().in('id', c));
+  for (const c of chunks(d.deleteIdeaIds)) check(await db.from('ideas').delete().in('id', c));
 }
 
 /** Reads the signed-in user's whole library (row-level security returns only their rows). */
@@ -232,12 +253,18 @@ export async function loadLibrary(db: SupabaseClient): Promise<Library> {
       if (!data || data.length < 1000) return out;
     }
   };
-  const [books, quotes, folders] = await Promise.all([
+  const [books, quotes, folders, ideas] = await Promise.all([
     all<BookRow>('books', BOOK_COLUMNS),
     all<QuoteRow>('quotes', QUOTE_COLUMNS),
     all<FolderRow>('folders', FOLDER_COLUMNS),
+    all<IdeaRow>('ideas', IDEA_COLUMNS),
   ]);
-  return { books: books.map(fromBookRow), quotes: quotes.map(fromQuoteRow), folders: folders.map(fromFolderRow) };
+  return {
+    books: books.map(fromBookRow),
+    quotes: quotes.map(fromQuoteRow),
+    folders: folders.map(fromFolderRow),
+    ideas: ideas.map(fromIdeaRow),
+  };
 }
 
 /**
@@ -265,5 +292,7 @@ export function mergeLocalInto(account: Library, local: Library): Library {
   ];
   const folderIds = new Set((account.folders ?? []).map((f) => f.id));
   const folders = [...(account.folders ?? []), ...(local.folders ?? []).filter((f) => !folderIds.has(f.id))];
-  return { books, quotes, folders };
+  const ideaIds = new Set((account.ideas ?? []).map((i) => i.id));
+  const ideas = [...(account.ideas ?? []), ...(local.ideas ?? []).filter((i) => !ideaIds.has(i.id))];
+  return { books, quotes, folders, ideas };
 }

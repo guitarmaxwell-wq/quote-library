@@ -3,10 +3,11 @@ import { joinNames } from '../lib/authors';
 import { sourceLabel } from '../lib/books';
 import { isFullyMarked, removeMark, selectionOffsets, toggleMark } from '../lib/marks';
 import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../lib/query';
-import type { Book, Folder, Quote } from '../lib/types';
+import type { Book, Folder, Idea, Quote } from '../lib/types';
 import { BookIcon } from './BookIcon';
 import { MarkedText } from './MarkedText';
 import { ConfirmButton } from './ConfirmButton';
+import { LinkedQuotes } from './LinkedQuotes';
 import { NotesThread, addNote, strikeNote } from './NotesThread';
 import { locationLabel } from './QuoteCard';
 import { shortTitle } from '../lib/titles';
@@ -18,9 +19,17 @@ interface Props {
   onSave: (id: string, patch: Partial<Quote>) => void;
   onFilter: (f: Filters) => void;
   onCreateFolder: (name: string) => string;
+  ideas: Idea[];
+  /** Visible quotes, for linking. */
+  quotes: Quote[];
+  booksById: Map<string, Book>;
+  onLink: (quoteId: string, otherId: string, ideaId?: string) => void;
+  onUnlink: (quoteId: string, ideaId: string) => void;
+  onRenameIdea: (ideaId: string, name: string) => void;
+  onOpen: (id: string) => void;
 }
 
-export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreateFolder }: Props) {
+export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreateFolder, ideas, quotes, booksById, onLink, onUnlink, onRenameIdea, onOpen }: Props) {
   const initialSubjects = q.subjects.map(displayTag).join(', ');
   const [title, setTitle] = useState(q.title ?? '');
   const [subjects, setSubjects] = useState(initialSubjects);
@@ -142,6 +151,17 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
         heading="Notes"
         onPost={(text) => onSave(q.id, { notes: addNote(q.notes, text) })}
         onStrike={(id) => onSave(q.id, { notes: strikeNote(q.notes, id) })}
+      />
+
+      <LinkedQuotes
+        quote={q}
+        ideas={ideas}
+        quotes={quotes}
+        booksById={booksById}
+        onLink={onLink}
+        onUnlink={onUnlink}
+        onRename={onRenameIdea}
+        onOpen={onOpen}
       />
 
       <FolderPicker

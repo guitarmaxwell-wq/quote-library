@@ -3,6 +3,7 @@ import { BookDetail } from './components/BookDetail';
 import { BookView } from './components/BookView';
 import { DailyQuote } from './components/DailyQuote';
 import { FolderView } from './components/FolderView';
+import { IdeaView } from './components/IdeaView';
 import { useCoverFinder } from './lib/useCovers';
 import { useDailyQuote } from './lib/useDailyQuote';
 import { BooksView } from './components/BooksView';
@@ -61,6 +62,9 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
     createFolder,
     renameFolder,
     deleteFolder,
+    link,
+    unlink,
+    nameIdea,
     applyTagging,
     combine,
     commitImport,
@@ -217,6 +221,13 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
         onSave={updateQuote}
         onFilter={addFilter}
         onCreateFolder={createFolder}
+        ideas={lib.ideas ?? []}
+        quotes={visible.quotes}
+        booksById={booksById}
+        onLink={link}
+        onUnlink={unlink}
+        onRenameIdea={nameIdea}
+        onOpen={openQuote}
       />
     ) : (
       <p className="empty">Quote not found.</p>
@@ -234,6 +245,13 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
       <BookView key={b.id} book={b} lib={visible} booksById={booksById} onOpen={openQuote} onFilter={addFilter} onUpdateBook={updateBook} />
     ) : (
       <p className="empty">This book isn't on the shelf.</p>
+    );
+  } else if (route.startsWith('/idea/')) {
+    const idea = (lib.ideas ?? []).find((x) => x.id === route.slice(6));
+    page = idea ? (
+      <IdeaView idea={idea} lib={visible} booksById={booksById} onOpen={openQuote} onFilter={addFilter} onRename={nameIdea} />
+    ) : (
+      <p className="empty">These quotes are no longer linked.</p>
     );
   } else if (route.startsWith('/folder/')) {
     const f = (lib.folders ?? []).find((x) => x.id === route.slice(8));
@@ -284,6 +302,7 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
         tab={route.split('/')[2] ?? 'shelf'}
         onShow={showOnly}
         onCreateFolder={createFolder}
+        booksById={booksById}
         onReorderShelf={(ids) =>
           positionChanges(visible.books, ids).forEach(({ id, shelfPosition }) => updateBook(id, { shelfPosition }))
         }
@@ -322,7 +341,8 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
     route === '/books' ||
     route.startsWith('/book/') ||
     route.startsWith('/shelf/') ||
-    route.startsWith('/folder/')
+    route.startsWith('/folder/') ||
+    route.startsWith('/idea/')
       ? 'browse'
       : route === '/import'
         ? 'import'

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { combineBooks } from './books';
+import { linkQuotes, renameIdea, unlinkQuote } from './ideas';
 import { diffLibraries, isEmptyDiff, loadLibrary, mergeLocalInto, pushDiff } from './cloud';
 import { applyMerge, type MergeResult } from './merge';
 import { splitAuthors } from './authors';
@@ -11,7 +12,7 @@ import type { Book, Library, Quote } from './types';
 const LOCAL_KEY = 'quote-library:v1';
 /** A copy of the account's library on this device: opens instantly and stays readable offline. */
 const cacheKey = (userId: string) => `quote-library:cache:${userId}`;
-const EMPTY: Library = { books: [], quotes: [], folders: [] };
+const EMPTY: Library = { books: [], quotes: [], folders: [], ideas: [] };
 
 /** Bring data saved by older versions of the app up to the current shape. */
 function migrate(lib: Library): Library {
@@ -29,6 +30,7 @@ function migrate(lib: Library): Library {
     if (q.tagVersion === undefined) q.tagVersion = null;
     q.marks ??= [];
     q.folderIds ??= [];
+    q.ideaIds ??= [];
     q.removed ??= false;
     if (!q.notes) {
       // The old single personal note becomes the first dated note.
@@ -49,6 +51,7 @@ function migrate(lib: Library): Library {
     b.shelfPosition ??= null;
   }
   lib.folders ??= [];
+  lib.ideas ??= [];
   return upgradeLibrary(lib);
 }
 
@@ -220,6 +223,11 @@ export function useLibrary(userId: string | null) {
     }));
   }, []);
 
+  // ---- Ideas (linked quotes) ----
+  const link = useCallback((quoteId: string, otherId: string, ideaId?: string) => setLib((l) => linkQuotes(l, quoteId, otherId, ideaId)), []);
+  const unlink = useCallback((quoteId: string, ideaId: string) => setLib((l) => unlinkQuote(l, quoteId, ideaId)), []);
+  const nameIdea = useCallback((ideaId: string, name: string) => setLib((l) => renameIdea(l, ideaId, name)), []);
+
   /** Store on-device tagging results (themes + meaning fingerprint). */
   const applyTagging = useCallback(
     (results: { id: string; autoSubjects: string[]; embedding: string; tagVersion: string }[]) => {
@@ -273,6 +281,9 @@ export function useLibrary(userId: string | null) {
     createFolder,
     renameFolder,
     deleteFolder,
+    link,
+    unlink,
+    nameIdea,
     applyTagging,
     combine,
     commitImport,

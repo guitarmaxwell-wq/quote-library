@@ -23,6 +23,7 @@ const quote = (id: string, over: Partial<Quote> = {}): Quote => ({
   personalNote: null,
   notes: [],
   folderIds: [],
+  ideaIds: [],
   removed: false,
   marks: [],
   createdAt: '2026-01-01T00:00:00.000Z',

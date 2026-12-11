@@ -5,6 +5,7 @@ import { navigate } from '../lib/router';
 import type { Book, Folder, Library } from '../lib/types';
 import { BookIcon } from './BookIcon';
 import { Bookshelf } from './Bookshelf';
+import { ideaLabel } from '../lib/ideas';
 import { shortTitle } from '../lib/titles';
 
 interface Props {
@@ -15,21 +16,22 @@ interface Props {
   onShow: (f: Filters) => void;
   onCreateFolder: (name: string) => string;
   onReorderShelf: (ids: string[]) => void;
+  booksById: Map<string, Book>;
 }
 
 const surname = (author: string | null) => (author ? author.replace(/,.*$/, '').trim().split(' ').pop()! : '￿');
 
-export function BrowseView({ lib, hiddenCount, tab, onShow, onCreateFolder, onReorderShelf }: Props) {
+export function BrowseView({ lib, hiddenCount, tab, onShow, onCreateFolder, onReorderShelf, booksById }: Props) {
   const perBook = useMemo(() => countBy(lib.quotes, (q) => [q.bookId]), [lib.quotes]);
-  const current = tab === 'authors' || tab === 'folders' ? tab : 'shelf';
+  const current = tab === 'authors' || tab === 'folders' || tab === 'ideas' ? tab : 'shelf';
 
   return (
     <div className="browse">
       <h1 className="page-title">Browse</h1>
       <div className="segmented" role="tablist">
-        {(['shelf', 'authors', 'folders'] as const).map((t) => (
+        {(['shelf', 'authors', 'folders', 'ideas'] as const).map((t) => (
           <a key={t} href={`#/browse/${t}`} role="tab" aria-selected={current === t} className={current === t ? 'active' : ''}>
-            {t === 'shelf' ? 'Shelf' : t === 'authors' ? 'Authors' : 'Folders'}
+            {t === 'shelf' ? 'Shelf' : t === 'authors' ? 'Authors' : t === 'folders' ? 'Folders' : 'Ideas'}
           </a>
         ))}
       </div>
@@ -37,6 +39,7 @@ export function BrowseView({ lib, hiddenCount, tab, onShow, onCreateFolder, onRe
       {current === 'shelf' && <Bookshelf books={lib.books} perBook={perBook} onReorder={onReorderShelf} />}
       {current === 'authors' && <Authors lib={lib} perBook={perBook} onShow={onShow} />}
       {current === 'folders' && <FolderList lib={lib} onCreate={onCreateFolder} />}
+      {current === 'ideas' && <IdeaList lib={lib} booksById={booksById} />}
 
       <a className="manage-link" href="#/books">
         Manage books{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''} ›
@@ -116,12 +119,6 @@ function FolderList({ lib, onCreate }: { lib: Library; onCreate: (name: string) 
 
   return (
     <>
-      {folders.length === 0 && (
-        <p className="muted folder-intro">
-          Make your own folders to sort quotes however you like (for their message, for the writing, for love…). Add a
-          quote to folders from its page.
-        </p>
-      )}
       <ul className="rows">
         {folders.map((f) => (
           <li key={f.id}>
@@ -151,5 +148,30 @@ function FolderList({ lib, onCreate }: { lib: Library; onCreate: (name: string) 
         </button>
       </form>
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Ideas: groups of quotes I linked because they say the same thing.
+// ---------------------------------------------------------------------------
+
+function IdeaList({ lib, booksById }: { lib: Library; booksById: Map<string, Book> }) {
+  const counts = useMemo(() => countBy(lib.quotes, (q) => q.ideaIds), [lib.quotes]);
+  const ideas = useMemo(
+    () => (lib.ideas ?? []).filter((i) => (counts.get(i.id) ?? 0) > 1).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [lib.ideas, counts],
+  );
+  if (!ideas.length) return <p className="empty">No linked quotes yet.</p>;
+  return (
+    <ul className="rows">
+      {ideas.map((i) => (
+        <li key={i.id}>
+          <button onClick={() => navigate(`/idea/${i.id}`)}>
+            <span className={i.name ? 'folder-name' : 'folder-name unnamed'}>{ideaLabel(i, lib.quotes, booksById)}</span>
+            <span className="count">{counts.get(i.id) ?? 0}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

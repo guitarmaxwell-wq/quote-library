@@ -87,7 +87,7 @@ describe('folders sync', () => {
 
 describe('mergeLocalInto', () => {
   it('moves everything into an empty account', () => {
-    expect(mergeLocalInto(empty, lib)).toEqual({ ...lib, folders: [] });
+    expect(mergeLocalInto(empty, lib)).toEqual({ ...lib, folders: [], ideas: [] });
   });
   it('joins a browser book with the same title and author into the account book', () => {
     const accountBook = { ...lib.books[0], id: 'account-book' };
