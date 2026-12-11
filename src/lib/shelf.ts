@@ -38,6 +38,31 @@ export function spineWidth(pageCount: number | null): number {
   return Math.round(Math.max(32, Math.min(96, 16 + pages * 0.06)));
 }
 
+const PUBLISHERS: [RegExp, string][] = [
+  [/\bpenguin\b/i, 'Penguin'],
+  [/\bpuffin\b/i, 'Puffin'],
+  [/\bvintage\b/i, 'Vintage'],
+  [/\boxford\b/i, 'Oxford'],
+  [/\bmodern library\b/i, 'Modern Library'],
+  [/\beveryman/i, 'Everyman'],
+  [/\bwordsworth\b/i, 'Wordsworth'],
+  [/\bsignet\b/i, 'Signet'],
+  [/\bbantam\b/i, 'Bantam'],
+  [/\bpicador\b/i, 'Picador'],
+  [/\bnorton\b/i, 'Norton'],
+  [/\bfolio\b/i, 'Folio'],
+  [/\bdover\b/i, 'Dover'],
+  [/\bharper/i, 'Harper'],
+  [/\bscribner\b/i, 'Scribner'],
+  [/\bknopf\b/i, 'Knopf'],
+];
+
+/** The publisher named in a Kindle title's bracketed notes ("(Penguin Classics)" → "Penguin"), if any. */
+export function publisherOf(title: string): string | null {
+  const notes = [...title.matchAll(/\(([^)]*)\)|\[([^\]]*)\]/g)].map((m) => m[1] ?? m[2]).join(' ');
+  return PUBLISHERS.find(([re]) => re.test(notes))?.[1] ?? null;
+}
+
 /** Spine height: varies a little by title so the shelf isn't a flat row. */
 export function spineHeight(title: string): number {
   let h = 0;
