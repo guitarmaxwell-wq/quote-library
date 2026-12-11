@@ -124,7 +124,20 @@ export function reanchorMarks(marks: Mark[], newText: string): Mark[] {
     for (let i = newText.indexOf(m.text); i !== -1; i = newText.indexOf(m.text, i + 1)) {
       if (best === -1 || Math.abs(i - m.start) < Math.abs(best - m.start)) best = i;
     }
-    if (best !== -1) out.push({ start: best, end: best + m.text.length, text: m.text });
+    if (best !== -1) {
+      out.push({ start: best, end: best + m.text.length, text: m.text });
+      continue;
+    }
+    // The same words with different spacing (e.g. a missing space put back).
+    const chars = [...m.text.replace(/\s+/g, '')];
+    if (!chars.length) continue;
+    const loose = new RegExp(chars.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'), 'g');
+    let found: { start: number; end: number } | null = null;
+    for (const r of newText.matchAll(loose)) {
+      const at = { start: r.index, end: r.index + r[0].length };
+      if (!found || Math.abs(at.start - m.start) < Math.abs(found.start - m.start)) found = at;
+    }
+    if (found) out.push({ ...found, text: newText.slice(found.start, found.end) });
   }
   // Joining also removes any overlap the move created.
   return out.reduce<Mark[]>((acc, m) => addMark(acc, newText, m.start, m.end), []);

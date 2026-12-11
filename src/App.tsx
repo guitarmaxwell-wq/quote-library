@@ -228,6 +228,7 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
         onUnlink={unlink}
         onRenameIdea={nameIdea}
         onOpen={openQuote}
+        onTextReworded={() => setTagRun((n) => n + 1)}
       />
     ) : (
       <p className="empty">Quote not found.</p>

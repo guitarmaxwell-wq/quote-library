@@ -81,6 +81,12 @@ describe('reanchorMarks', () => {
     const m = addMark([], T, at('vengeance'), at('vengeance') + 9);
     expect(reanchorMarks(m, 'Something else entirely.')).toEqual([]);
   });
+  it('keeps marks on their words when missing spaces are put back', () => {
+    const text = 'There had to bethe dark and muddywaters so that the sun could shine.';
+    const m = addMark([], text, text.indexOf('bethe'), text.indexOf('muddywaters') + 11);
+    const fixed = 'There had to be the dark and muddy waters so that the sun could shine.';
+    expect(reanchorMarks(m, fixed)).toEqual([{ start: fixed.indexOf('be the'), end: fixed.indexOf('waters') + 6, text: 'be the dark and muddy waters' }]);
+  });
 });
 
 describe('import keeps marks', () => {

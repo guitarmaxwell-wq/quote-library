@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { joinNames } from '../lib/authors';
 import { sourceLabel } from '../lib/books';
-import { isFullyMarked, removeMark, selectionOffsets, toggleMark } from '../lib/marks';
+import { isFullyMarked, reanchorMarks, removeMark, selectionOffsets, toggleMark } from '../lib/marks';
 import { authorLabel, displayTag, parseSubjectsInput, type Filters } from '../lib/query';
 import type { Book, Folder, Idea, Quote } from '../lib/types';
 import { BookIcon } from './BookIcon';
@@ -27,9 +27,24 @@ interface Props {
   onUnlink: (quoteId: string, ideaId: string) => void;
   onRenameIdea: (ideaId: string, name: string) => void;
   onOpen: (id: string) => void;
+  /** After the wording changed, so its themes and meaning are worked out again. */
+  onTextReworded: () => void;
 }
 
-export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreateFolder, ideas, quotes, booksById, onLink, onUnlink, onRenameIdea, onOpen }: Props) {
+export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreateFolder, ideas, quotes, booksById, onLink, onUnlink, onRenameIdea, onOpen, onTextReworded }: Props) {
+  // Editing the passage itself (to fix spacing and the like); tucked away at the bottom.
+  const [draftText, setDraftText] = useState<string | null>(null);
+  const saveText = () => {
+    const text = draftText?.trim();
+    setDraftText(null);
+    if (!text || text === q.text) return;
+    const patch: Partial<Quote> = { text, marks: reanchorMarks(q.marks, text) };
+    // Spacing-only fixes don't change the meaning; anything else is looked at again.
+    const reworded = text.replace(/\s+/g, '') !== q.text.replace(/\s+/g, '');
+    if (reworded) Object.assign(patch, { autoSubjects: null, embedding: null, tagVersion: null });
+    onSave(q.id, patch);
+    if (reworded) onTextReworded();
+  };
   const initialSubjects = q.subjects.map(displayTag).join(', ');
   const [title, setTitle] = useState(q.title ?? '');
   const [subjects, setSubjects] = useState(initialSubjects);
@@ -86,6 +101,26 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
         <input className="title-input" value={title} placeholder="Untitled" onChange={(e) => { setTitle(e.target.value); setSaved(false); }} />
       </label>
 
+      {draftText !== null ? (
+        <div className="text-edit">
+          <textarea
+            className="q-text large"
+            autoFocus
+            value={draftText}
+            rows={Math.max(4, Math.ceil(draftText.length / 45))}
+            aria-label="Quote text"
+            onChange={(e) => setDraftText(e.target.value)}
+          />
+          <div className="text-edit-actions">
+            <button className="button" disabled={!draftText.trim() || draftText.trim() === q.text} onClick={saveText}>
+              Save text
+            </button>
+            <button className="button secondary" onClick={() => setDraftText(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
       <MarkedText
         ref={textRef}
         className="q-text large selectable"
@@ -99,6 +134,7 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
           setActiveMark((cur) => (cur === i ? null : i));
         }}
       />
+      )}
 
       {(selection || activeMark !== null) && (
         <div className="mark-bar" role="toolbar" aria-label="Highlight">
@@ -193,6 +229,17 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
       )}
 
       <div className="remove-row">
+        {draftText === null && (
+          <button
+            className="link edit-text"
+            onClick={() => {
+              setDraftText(q.text);
+              window.scrollTo({ top: 0 });
+            }}
+          >
+            Edit text
+          </button>
+        )}
         <ConfirmButton
           label="Remove quote"
           message="Remove this quote from your library? It won't come back when you import again. You can bring it back from the book's settings."
