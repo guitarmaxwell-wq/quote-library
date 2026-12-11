@@ -57,6 +57,10 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
   useEffect(() => {
     const onChange = () => {
       const s = textRef.current ? selectionOffsets(textRef.current, window.getSelection()) : null;
+      // The big first letter can't be reached with a finger, so a selection that starts inside
+      // the first word starts at the beginning.
+      const text = textRef.current?.textContent ?? '';
+      if (s && s.start > 0 && !/\s/.test(text.slice(0, s.start))) s.start = 0;
       setSelection(s);
       if (s) setActiveMark(null);
     };
@@ -123,7 +127,7 @@ export function QuoteDetail({ quote: q, book, folders, onSave, onFilter, onCreat
       ) : (
       <MarkedText
         ref={textRef}
-        className="q-text large selectable"
+        className={q.marks.some((m) => m.start === 0) ? 'q-text large selectable first-marked' : 'q-text large selectable'}
         text={q.text}
         marks={q.marks}
         activeMark={activeMark}

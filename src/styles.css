@@ -244,6 +244,10 @@ mark.hl {
   padding: 0 1px;
 }
 .selectable mark.hl { cursor: pointer; }
+/* The big first letter sits outside the highlight's line, so it gets the marker itself. */
+.detail .q-text.large.first-marked::first-letter {
+  background: linear-gradient(transparent 30%, var(--marker) 30%, var(--marker) 92%, transparent 92%);
+}
 mark.hl.active { outline: 1px dashed var(--accent); outline-offset: 2px; }
 .mark-bar {
   position: fixed; left: 50%; transform: translateX(-50%);
