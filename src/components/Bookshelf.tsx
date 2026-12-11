@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { colorsOf, inkOn } from '../lib/covers';
 import { authorLabel } from '../lib/query';
 import { navigate } from '../lib/router';
-import { moveTo, shelfOrder, shelfRows, spineHeight, spineWidth } from '../lib/shelf';
+import { moveTo, publisherOf, shelfOrder, shelfRows, spineHeight, spineWidth } from '../lib/shelf';
 import { shortTitle } from '../lib/titles';
 import type { Book } from '../lib/types';
 
@@ -76,20 +76,6 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
     el.style.transform = `translate(${d.x - box.left - d.grabX - el.offsetLeft}px, ${d.y - box.top - d.grabY - el.offsetTop}px)`;
   }, []);
   useLayoutEffect(place, [place, preview]);
-
-  // Shrink an author's name that's too long for its spine (11px down to 7px) so it isn't cut off.
-  useLayoutEffect(() => {
-    for (const el of spines.current.values()) {
-      const name = el.querySelector<HTMLElement>('.spine-author');
-      if (!name) continue;
-      name.style.fontSize = '';
-      name.style.letterSpacing = '';
-      const room = el.clientWidth - 4;
-      if (name.scrollWidth <= room) continue;
-      name.style.letterSpacing = '0';
-      name.style.fontSize = `${Math.max(7, Math.floor(((11 * room) / name.scrollWidth) * 10) / 10)}px`;
-    }
-  }, [books, width]);
 
   // Where the dragged book would go: before the first other spine on the pointer's shelf whose
   // middle is to the right of the pointer.
@@ -261,11 +247,12 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
                 {b.coverUrl && <span className="spine-art" style={{ backgroundImage: `url("${b.coverUrl}")` }} />}
                 <span className="spine-title">
                   {/* Laid out as ordinary text, then turned on its side, so it reads like a spine everywhere. */}
-                  <span className="spine-title-text" style={{ width: spineHeight(b.title) - 56 }}>
+                  <span className="spine-title-text" style={{ width: spineHeight(b.title) - 50 }}>
                     <span className="spine-words">{shortTitle(b.title)}</span>
+                    {surname(b.author) && <span className="spine-byline">{surname(b.author)}</span>}
                   </span>
                 </span>
-                <span className="spine-author">{surname(b.author)}</span>
+                <span className="spine-foot">{publisherOf(b.title)}</span>
               </button>
             );
           })}

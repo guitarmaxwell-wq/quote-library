@@ -497,23 +497,26 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
 .spine.dragging { transition: none; z-index: 5; cursor: grabbing; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35); opacity: 0.95; }
 .spine:focus-visible { outline-offset: 3px; }
 .spine.pulling { transform: translateY(-48px); }
-.spine-title { position: relative; z-index: 1; flex: 1; align-self: stretch; margin: 20px 0 6px; overflow: hidden; }
+.spine-title { position: relative; z-index: 1; flex: 1; align-self: stretch; margin: 18px 0 4px; overflow: hidden; }
+/* Title then author, running down the spine. */
 .spine-title-text {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%) rotate(90deg);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .spine-words {
   flex: 0 1 auto; min-width: 0;
-  font: 700 14px/1.08 var(--display); letter-spacing: 0.02em; text-align: center;
+  font: 700 14px/1.08 var(--display); letter-spacing: 0.02em; text-align: left;
   /* Long titles wrap onto a second line, then end in an ellipsis. */
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   overflow: hidden; overflow-wrap: anywhere;
 }
-.spine-author {
-  position: relative; z-index: 1;
-  height: 26px; font-size: 11px; font-variant: small-caps; letter-spacing: 0.04em;
-  max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; padding: 0 2px;
+.spine-byline { flex: none; font-size: 12px; font-variant: small-caps; letter-spacing: 0.06em; white-space: nowrap; opacity: 0.9; }
+/* The publisher at the foot, where a real spine has its colophon. */
+.spine-foot {
+  position: relative; z-index: 1; height: 22px; max-width: 100%; padding: 0 2px;
+  font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 22px;
+  white-space: nowrap; overflow: hidden; opacity: 0.85;
 }
 /* The left edge of the cover (what wraps onto the spine), under a wash of the cover's colour. */
 .spine-art {
