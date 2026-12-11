@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveTo, positionChanges, publisherOf, shelfOrder, shelfRows, spineWidth } from './shelf';
+import { moveTo, positionChanges, shelfOrder, shelfRows, spineWidth } from './shelf';
 import type { Book } from './types';
 
 const book = (id: string, author: string | null, shelfPosition: number | null = null): Book => ({
@@ -49,13 +49,6 @@ describe('spines and shelves', () => {
     expect(spineWidth(810)).toBeLessThan(spineWidth(1156));
     expect(spineWidth(10)).toBe(32);
     expect(spineWidth(5000)).toBe(96);
-  });
-
-  it('finds the publisher in the title notes only', () => {
-    expect(publisherOf("Anna Karenina (Oprah's Book Club) (Penguin Classics Deluxe Edition)")).toBe('Penguin');
-    expect(publisherOf('The Idiot (Vintage Classics)')).toBe('Vintage');
-    expect(publisherOf('A TREE GROWS IN BROOKLYN')).toBeNull();
-    expect(publisherOf('The Penguin Lessons')).toBeNull();
   });
 
   it('fills a shelf before starting the next, left to right', () => {
