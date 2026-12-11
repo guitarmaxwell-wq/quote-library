@@ -120,6 +120,12 @@ function FolderList({ lib, onCreate }: { lib: Library; onCreate: (name: string) 
   return (
     <>
       <ul className="rows">
+        <li>
+          <button onClick={() => navigate('/favorites')}>
+            <span className="folder-name">★ Favorites</span>
+            <span className="count">{lib.quotes.filter((q) => q.favorite).length}</span>
+          </button>
+        </li>
         {folders.map((f) => (
           <li key={f.id}>
             <button onClick={() => navigate(`/folder/${f.id}`)}>

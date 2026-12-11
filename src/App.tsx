@@ -4,6 +4,7 @@ import { BookView } from './components/BookView';
 import { DailyQuote } from './components/DailyQuote';
 import { FolderView } from './components/FolderView';
 import { IdeaView } from './components/IdeaView';
+import { FavoritesView } from './components/FavoritesView';
 import { useCoverFinder } from './lib/useCovers';
 import { useDailyQuote } from './lib/useDailyQuote';
 import { BooksView } from './components/BooksView';
@@ -247,6 +248,8 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
     ) : (
       <p className="empty">This book isn't on the shelf.</p>
     );
+  } else if (route === '/favorites') {
+    page = <FavoritesView lib={visible} booksById={booksById} onOpen={openQuote} onFilter={addFilter} />;
   } else if (route.startsWith('/idea/')) {
     const idea = (lib.ideas ?? []).find((x) => x.id === route.slice(6));
     page = idea ? (
@@ -343,7 +346,8 @@ function LibraryApp({ userId, email }: { userId: string | null; email: string | 
     route.startsWith('/book/') ||
     route.startsWith('/shelf/') ||
     route.startsWith('/folder/') ||
-    route.startsWith('/idea/')
+    route.startsWith('/idea/') ||
+    route === '/favorites'
       ? 'browse'
       : route === '/import'
         ? 'import'
