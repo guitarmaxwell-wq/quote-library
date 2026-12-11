@@ -5,7 +5,7 @@ export const noteDate = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 interface Props {
-  /** The notes to show, oldest first. */
+  /** The notes, stored oldest first; shown newest first. */
   notes: Note[];
   onPost: (text: string) => void;
   onStrike: (id: string) => void;
@@ -34,8 +34,28 @@ export function NotesThread({ notes, onPost, onStrike, heading, placeholder = 'A
   return (
     <section className={`notes ${className}`}>
       {heading && <h2 className="section-title">{heading}</h2>}
+      <div className="note-compose">
+        <textarea
+          rows={2}
+          value={draft}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          enterKeyHint="send"
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              post();
+            }
+          }}
+        />
+        <button className="button" disabled={!draft.trim()} onClick={post}>
+          {postLabel}
+        </button>
+      </div>
       <ol className="note-list">
-        {notes.map((n) => (
+        {/* Newest first: from the present down into the past. */}
+        {[...notes].reverse().map((n) => (
           <li key={n.id} className={n.struck ? 'note struck' : 'note'}>
             <div className="note-date">{noteDate(n.createdAt)}</div>
             {n.struck ? (
@@ -72,25 +92,6 @@ export function NotesThread({ notes, onPost, onStrike, heading, placeholder = 'A
           </li>
         ))}
       </ol>
-      <div className="note-compose">
-        <textarea
-          rows={2}
-          value={draft}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          enterKeyHint="send"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              post();
-            }
-          }}
-        />
-        <button className="button" disabled={!draft.trim()} onClick={post}>
-          {postLabel}
-        </button>
-      </div>
     </section>
   );
 }
