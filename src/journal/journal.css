@@ -1,0 +1,130 @@
+/* ---- The Journal: built on the library's styles.css ---- */
+
+/* Seven moods, awful → wonderful: oxblood through ochre and stone to green. */
+:root {
+  --mood-1: #8c1c13;
+  --mood-2: #b4502f;
+  --mood-3: #c98a3e;
+  --mood-4: #a39a88;
+  --mood-5: #8fa35a;
+  --mood-6: #5c9157;
+  --mood-7: #2e7a5f;
+}
+:root[data-theme='dark'] {
+  --mood-1: #d0574a;
+  --mood-2: #d9794f;
+  --mood-3: #d9a55a;
+  --mood-4: #9c9382;
+  --mood-5: #a9bb6c;
+  --mood-6: #78ad6e;
+  --mood-7: #4fa384;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --mood-1: #d0574a;
+    --mood-2: #d9794f;
+    --mood-3: #d9a55a;
+    --mood-4: #9c9382;
+    --mood-5: #a9bb6c;
+    --mood-6: #78ad6e;
+    --mood-7: #4fa384;
+  }
+}
+
+.journal .jday { padding-top: 18px; }
+
+/* ---- Mood ---- */
+.mood { text-align: center; margin: 4px 0 14px; }
+.mood-steps { display: flex; justify-content: center; gap: clamp(8px, 3vw, 16px); }
+.mood-step {
+  width: 30px; height: 30px; padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--mood);
+  background: color-mix(in srgb, var(--mood) 14%, transparent);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+.mood-step:hover { transform: scale(1.08); }
+.mood-step.on { background: var(--mood); transform: scale(1.18); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--mood); }
+.mood-word {
+  min-height: 1.4em; margin-top: 8px;
+  font-size: 15px; font-variant: small-caps; letter-spacing: 0.08em;
+  color: var(--mood, var(--muted));
+}
+.mood-tag {
+  font-size: 14px; font-variant: small-caps; letter-spacing: 0.06em; color: var(--mood);
+  white-space: nowrap;
+}
+.mood-tag::before {
+  content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px;
+  border-radius: 50%; background: var(--mood); vertical-align: 1px;
+}
+
+/* ---- A finished book ---- */
+.jbooks { list-style: none; margin: 4px 0 14px; padding: 0; }
+.jbook {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  color: var(--ink); text-decoration: none;
+}
+.jbooks li + li .jbook { border-top: none; }
+.jbook img, .jbook-blank { width: 34px; height: 50px; object-fit: cover; flex: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+.jbook-blank { background: var(--chip); }
+.jbook > span { display: flex; flex-direction: column; min-width: 0; }
+.jbook-label { font-size: 13px; font-variant: small-caps; letter-spacing: 0.08em; color: var(--accent); }
+.jbook-title { font: 700 18px/1.2 var(--display); font-style: italic; }
+.jbook-author { font-size: 14px; color: var(--muted); }
+.jbook:hover .jbook-title { color: var(--accent); }
+
+/* ---- Entries and gratitude ---- */
+.jentries { margin-top: 6px; }
+.jgrateful-edit { display: block; margin: 22px 0 8px; }
+.jgrateful-edit .section-title { display: block; font-style: italic; }
+.jgrateful-edit textarea {
+  width: 100%; box-sizing: border-box; resize: vertical;
+  font: inherit; font-size: 17px; line-height: 1.45;
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px;
+}
+.jgrateful-edit textarea:focus { outline: none; border-color: var(--focus); }
+
+/* ---- Past days ---- */
+.jpast { margin-top: 28px; border-top: 3px double var(--rule); }
+.jsummary { padding: 16px 0 14px; border-bottom: 1px solid var(--line); }
+.jsummary header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.jsummary-date { font: 700 19px/1.25 var(--display); color: var(--ink); text-decoration: none; }
+.jsummary-date:hover { color: var(--accent); }
+.jsummary-entry { margin: 0 0 10px; }
+.jsummary-entry .note-text { margin: 2px 0 0; white-space: pre-wrap; }
+.jgrateful { margin: 10px 0 0; white-space: pre-wrap; }
+.jgrateful span { font-style: italic; color: var(--muted); }
+
+/* ---- One day's page ---- */
+.jday-steps { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; margin-top: 6px; }
+.jday-steps a { font-size: 28px; text-align: center; color: var(--muted); text-decoration: none; }
+.jday-steps a:hover { color: var(--accent); }
+.jday-steps .page-title { text-align: center; margin: 0; padding: 0; border: none; font-size: 24px; }
+.jday-steps { padding-bottom: 8px; border-bottom: 3px double var(--rule); }
+
+/* ---- Calendar ---- */
+.jcal { padding-top: 22px; max-width: 460px; margin: 0 auto; }
+.jcal-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin-bottom: 14px; }
+.jcal-head .page-title { text-align: center; margin: 0; padding: 0; border: none; }
+.jcal-head .link { font-size: 28px; color: var(--muted); text-decoration: none; }
+.jcal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; border-top: 3px double var(--rule); padding-top: 8px; }
+.jcal-weekday { text-align: center; font-size: 13px; font-variant: small-caps; color: var(--muted); padding-bottom: 4px; }
+.jcal-day {
+  aspect-ratio: 1; min-width: 0; padding: 4px 0 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  font: inherit; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 2px; cursor: pointer;
+}
+.jcal-day.has-mood { background: color-mix(in srgb, var(--mood) 38%, transparent); border-color: color-mix(in srgb, var(--mood) 70%, transparent); }
+.jcal-day.today { outline: 2px solid var(--ink); outline-offset: -2px; }
+.jcal-day:disabled { opacity: 0.35; cursor: default; }
+.jcal-day:hover:not(:disabled) { border-color: var(--accent); }
+.jcal-num { font-size: 16px; }
+.jcal-marks { display: flex; gap: 4px; height: 12px; align-items: center; }
+.jcal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+.jcal-book { width: 5px; height: 9px; background: var(--accent); }

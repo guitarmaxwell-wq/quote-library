@@ -1,0 +1,112 @@
+import { useMemo } from 'react';
+import { SignIn } from '../components/SignIn';
+import { navigate, useHashRoute } from '../lib/router';
+import { supabase, useSession } from '../lib/supabase';
+import { THEME_LABELS, useTheme, type ThemeChoice } from '../lib/theme';
+import { Calendar } from './Calendar';
+import { DayEditor, DaySummary } from './Day';
+import { addDays, dayOf, daysWithSomething, emptyDay, finishedByDay, isDay, longDate } from './days';
+import { useJournal } from './store';
+
+/** Signed in (or no account configured): the journal. Signed out: the sign-in page. */
+export default function JournalApp() {
+  const { session, linkError } = useSession();
+  if (supabase && session === undefined) return <p className="empty">Opening the journal…</p>;
+  if (supabase && !session) return <SignIn linkError={linkError} title="The Journal" motto={null} />;
+  const userId = session?.user.id ?? null;
+  return <Journal key={userId ?? 'local'} userId={userId} />;
+}
+
+function Journal({ userId }: { userId: string | null }) {
+  const { days, books, state, loaded, saveDay, retry } = useJournal(userId);
+  const route = useHashRoute();
+  const { theme, cycle } = useTheme();
+  const today = dayOf();
+  const finished = useMemo(() => finishedByDay(books), [books]);
+  const listed = useMemo(() => daysWithSomething(days, finished), [days, finished]);
+  const get = (day: string) => days.get(day) ?? emptyDay(day);
+
+  let page;
+  let tab: 'today' | 'calendar' = 'today';
+  if (route.startsWith('/day/')) {
+    const day = route.slice(5);
+    page = isDay(day) ? (
+      <div className="jday-page">
+        <button className="link back" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>
+          ‹ Back
+        </button>
+        <nav className="jday-steps">
+          <a href={`#/day/${addDays(day, -1)}`} aria-label="The day before">‹</a>
+          <h1 className="page-title">{longDate(day)}</h1>
+          {day < today ? <a href={`#/day/${addDays(day, 1)}`} aria-label="The day after">›</a> : <span />}
+        </nav>
+        <DayEditor key={day} data={get(day)} finished={finished.get(day) ?? []} onSave={saveDay} />
+      </div>
+    ) : (
+      <p className="empty">No such day.</p>
+    );
+  } else if (route.startsWith('/calendar')) {
+    tab = 'calendar';
+    page = <Calendar month={route.slice(10)} today={today} days={days} finished={finished} />;
+  } else {
+    const past = listed.filter((d) => d < today);
+    page = (
+      <>
+        <Masthead count={listed.length} theme={theme} onTheme={cycle} />
+        <DayEditor key={today} data={get(today)} finished={finished.get(today) ?? []} onSave={saveDay} />
+        {past.length > 0 && (
+          <div className="jpast">
+            {past.map((day) => (
+              <DaySummary key={day} data={get(day)} finished={finished.get(day) ?? []} />
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <main className="page journal">{loaded ? page : <p className="empty">Fetching your journal…</p>}</main>
+      {(state === 'saving' || state === 'offline') && (
+        <div className={state === 'saving' ? 'tag-status quiet' : 'tag-status error'} role="status">
+          {state === 'saving' ? (
+            <span>Saving…</span>
+          ) : (
+            <>
+              <span>Can't reach your account. What you write is kept on this device until it can be saved.</span>
+              <span className="tag-status-actions">
+                <button className="link" onClick={() => void retry()}>
+                  Retry
+                </button>
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      <nav className="tabbar" aria-label="Main">
+        <a href="#/" className={tab === 'today' ? 'active' : ''}>Today</a>
+        <a href="#/calendar" className={tab === 'calendar' ? 'active' : ''}>Calendar</a>
+      </nav>
+    </>
+  );
+}
+
+function Masthead({ count, theme, onTheme }: { count: number; theme: ThemeChoice; onTheme: () => void }) {
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return (
+    <div className="masthead">
+      <button className="edition-toggle" onClick={onTheme}>
+        {THEME_LABELS[theme]}
+      </button>
+      <h1 className="masthead-title">The Journal</h1>
+      <div className="dateline">
+        <span>Vol. I</span>
+        <span>{today}</span>
+        <span>
+          {count} {count === 1 ? 'Day' : 'Days'}
+        </span>
+      </div>
+    </div>
+  );
+}

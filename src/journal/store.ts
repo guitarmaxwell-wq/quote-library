@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import type { Note } from '../lib/types';
+import { isEmptyDay, type JournalBook, type JournalDay } from './days';
+
+export type SyncState = 'loading' | 'saved' | 'saving' | 'offline' | 'local';
+
+interface DayRow {
+  day: string;
+  entries: Note[];
+  mood: number | null;
+  grateful: string;
+  updated_at: string;
+}
+interface BookRow {
+  id: string;
+  title: string;
+  author: string | null;
+  cover_url: string | null;
+  finished_on: string[] | null;
+  hidden: boolean;
+}
+
+const fromDayRow = (r: DayRow): JournalDay => ({
+  day: r.day,
+  entries: r.entries ?? [],
+  mood: r.mood ?? null,
+  grateful: r.grateful ?? '',
+  updatedAt: r.updated_at,
+});
+const toDayRow = (d: JournalDay): DayRow => ({ day: d.day, entries: d.entries, mood: d.mood, grateful: d.grateful, updated_at: d.updatedAt });
+const fromBookRow = (r: BookRow): JournalBook => ({
+  id: r.id,
+  title: r.title,
+  author: r.author,
+  coverUrl: r.cover_url,
+  finishedOn: r.finished_on ?? [],
+  hidden: r.hidden,
+});
+
+// Without an account (VITE_LOCAL_ONLY, for testing) everything stays in this browser, and the
+// books come from the local library.
+const LOCAL_KEY = 'journal:v1';
+const LOCAL_LIBRARY_KEY = 'quote-library:v1';
+const cacheKey = (userId: string) => `journal:cache:${userId}`;
+
+interface Saved {
+  days: JournalDay[];
+  books: JournalBook[];
+}
+
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function writeJson(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* full or blocked: the account still has it */
+  }
+}
+
+function localBooks(): JournalBook[] {
+  const lib = readJson<{ books?: { id: string; title: string; author: string | null; coverUrl: string | null; finishedOn?: string[]; hidden?: boolean }[] }>(LOCAL_LIBRARY_KEY);
+  return (lib?.books ?? []).map((b) => ({
+    id: b.id,
+    title: b.title,
+    author: b.author,
+    coverUrl: b.coverUrl,
+    finishedOn: b.finishedOn ?? [],
+    hidden: !!b.hidden,
+  }));
+}
+
+const toMap = (days: JournalDay[]) => new Map(days.map((d) => [d.day, d]));
+
+/**
+ * The journal: days are shown from this device's copy straight away, then refreshed from the
+ * account (and again whenever the app comes back to the front, to pick up other devices).
+ * Each change is saved to the account as it's made; a day that fails to save is retried.
+ */
+export function useJournal(userId: string | null) {
+  const cloud = supabase && userId ? supabase : null;
+  const key = userId ? cacheKey(userId) : LOCAL_KEY;
+  const [days, setDays] = useState<Map<string, JournalDay>>(() => toMap(readJson<Saved>(key)?.days ?? []));
+  const [books, setBooks] = useState<JournalBook[]>(() => (cloud ? (readJson<Saved>(key)?.books ?? []) : localBooks()));
+  const [state, setState] = useState<SyncState>(cloud ? 'loading' : 'local');
+  const [loaded, setLoaded] = useState(!cloud || !!readJson<Saved>(key));
+  /** Days changed here that the account doesn't have yet. */
+  const pending = useRef(new Map<string, JournalDay>());
+  const daysRef = useRef(days);
+  daysRef.current = days;
+
+  const remember = useCallback(
+    (nextDays: Map<string, JournalDay>, nextBooks?: JournalBook[]) => {
+      const saved = readJson<Saved>(key);
+      writeJson(key, { days: [...nextDays.values()], books: nextBooks ?? saved?.books ?? [] });
+    },
+    [key],
+  );
+
+  /** One save at a time, so an older copy of a day can never land after a newer one. */
+  const saving = useRef(false);
+  const flush = useCallback(async () => {
+    if (!cloud || saving.current || !pending.current.size) return;
+    saving.current = true;
+    setState('saving');
+    const batch = [...pending.current.values()];
+    const { error } = await cloud.from('journal_days').upsert(batch.map((d) => ({ ...toDayRow(d), user_id: userId })), { onConflict: 'user_id,day' });
+    saving.current = false;
+    if (error) {
+      setState('offline');
+      return;
+    }
+    // Keep anything changed again while this was saving.
+    for (const d of batch) if (pending.current.get(d.day) === d) pending.current.delete(d.day);
+    if (pending.current.size) void flush();
+    else setState('saved');
+  }, [cloud, userId]);
+
+  const refresh = useCallback(async () => {
+    if (!cloud) return;
+    const [dayRes, bookRes] = await Promise.all([
+      cloud.from('journal_days').select('day,entries,mood,grateful,updated_at'),
+      cloud.from('books').select('id,title,author,cover_url,finished_on,hidden'),
+    ]);
+    if (dayRes.error || bookRes.error) {
+      setState('offline');
+      return;
+    }
+    const next = toMap((dayRes.data as DayRow[]).map(fromDayRow));
+    // Days still waiting to save here win over the account's older copy.
+    for (const d of pending.current.values()) next.set(d.day, d);
+    const nextBooks = (bookRes.data as BookRow[]).map(fromBookRow);
+    setDays(next);
+    setBooks(nextBooks);
+    remember(next, nextBooks);
+    setLoaded(true);
+    setState(pending.current.size ? 'saving' : 'saved');
+    if (pending.current.size) void flush();
+  }, [cloud, flush, remember]);
+
+  useEffect(() => {
+    if (!cloud) return;
+    void refresh();
+    const onFront = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    const onOnline = () => void flush();
+    document.addEventListener('visibilitychange', onFront);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onFront);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [cloud, refresh, flush]);
+
+  /** Replaces one day with a changed copy and saves it. */
+  const saveDay = useCallback(
+    (d: JournalDay) => {
+      const day = { ...d, updatedAt: new Date().toISOString() };
+      const next = new Map(daysRef.current);
+      if (isEmptyDay(day) && !daysRef.current.has(day.day)) return;
+      next.set(day.day, day);
+      daysRef.current = next;
+      setDays(next);
+      remember(next);
+      if (!cloud) return;
+      pending.current.set(day.day, day);
+      void flush();
+    },
+    [cloud, flush, remember],
+  );
+
+  return { days, books, state, loaded, saveDay, retry: flush };
+}

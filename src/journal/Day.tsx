@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState } from 'react';
+import { NotesThread, addNote, deleteNote, noteDate, strikeNote } from '../components/NotesThread';
+import { shortTitle } from '../lib/titles';
+import { MOODS, longDate, surname, type JournalBook, type JournalDay } from './days';
+
+interface EditorProps {
+  data: JournalDay;
+  finished: JournalBook[];
+  onSave: (d: JournalDay) => void;
+}
+
+/** A day to write in: mood, any book finished, the day's entries, and what I'm grateful for. */
+export function DayEditor({ data, finished, onSave }: EditorProps) {
+  const latest = useRef(data);
+  latest.current = data;
+  const save = (patch: Partial<JournalDay>) => onSave({ ...latest.current, ...patch });
+
+  return (
+    <section className="jday">
+      <MoodPicker value={data.mood} onChange={(mood) => save({ mood })} />
+      <FinishedBooks books={finished} />
+      <NotesThread
+        className="jentries"
+        notes={data.entries}
+        placeholder="Write…"
+        onPost={(text) => save({ entries: addNote(latest.current.entries, text) })}
+        onStrike={(id) => save({ entries: strikeNote(latest.current.entries, id) })}
+        onDelete={(id) => save({ entries: deleteNote(latest.current.entries, id) })}
+      />
+      <Gratitude value={data.grateful} onSave={(grateful) => save({ grateful })} />
+    </section>
+  );
+}
+
+/** Seven steps from awful to wonderful. Tapping the chosen one again clears it. */
+export function MoodPicker({ value, onChange }: { value: number | null; onChange: (m: number | null) => void }) {
+  return (
+    <div className="mood">
+      <div className="mood-steps" role="radiogroup" aria-label="Mood">
+        {MOODS.map((label, i) => {
+          const m = i + 1;
+          return (
+            <button
+              key={m}
+              role="radio"
+              aria-checked={value === m}
+              aria-label={label}
+              title={label}
+              className={value === m ? 'mood-step on' : 'mood-step'}
+              style={{ ['--mood' as string]: `var(--mood-${m})` }}
+              onClick={() => onChange(value === m ? null : m)}
+            />
+          );
+        })}
+      </div>
+      <div className="mood-word" style={value ? { ['--mood' as string]: `var(--mood-${value})` } : undefined}>
+        {value ? MOODS[value - 1] : ' '}
+      </div>
+    </div>
+  );
+}
+
+function FinishedBooks({ books }: { books: JournalBook[] }) {
+  if (!books.length) return null;
+  return (
+    <ul className="jbooks">
+      {books.map((b) => (
+        <li key={b.id}>
+          {/* Opens the book in the Quote Library. */}
+          <a className="jbook" href={`/#/book/${b.id}`} target="_blank" rel="noopener">
+            {b.coverUrl ? <img src={b.coverUrl} alt="" /> : <span className="jbook-blank" />}
+            <span>
+              <span className="jbook-label">Finished</span>
+              <span className="jbook-title">{shortTitle(b.title)}</span>
+              {b.author && <span className="jbook-author">{surname(b.author)}</span>}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "I'm grateful for:" — saved as you pause typing and when you leave the box. */
+function Gratitude({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const focused = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  // Take changes from another device, unless I'm typing here.
+  useEffect(() => {
+    if (!focused.current) setDraft(value);
+  }, [value]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const commit = (v: string) => {
+    window.clearTimeout(timer.current);
+    if (v !== value) onSave(v);
+  };
+
+  return (
+    <label className="jgrateful-edit">
+      <span className="section-title">I'm grateful for:</span>
+      <textarea
+        rows={3}
+        value={draft}
+        onFocus={() => (focused.current = true)}
+        onChange={(e) => {
+          const v = e.target.value;
+          setDraft(v);
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => onSave(v), 1000);
+        }}
+        onBlur={(e) => {
+          focused.current = false;
+          commit(e.target.value);
+        }}
+      />
+    </label>
+  );
+}
+
+/** A past day as it reads in the list; the date opens it to add to it. */
+export function DaySummary({ data, finished }: { data: JournalDay; finished: JournalBook[] }) {
+  const entries = [...data.entries].reverse();
+  return (
+    <article className="jsummary">
+      <header>
+        <a className="jsummary-date" href={`#/day/${data.day}`}>
+          {longDate(data.day)}
+        </a>
+        {data.mood && (
+          <span className="mood-tag" style={{ ['--mood' as string]: `var(--mood-${data.mood})` }}>
+            {MOODS[data.mood - 1]}
+          </span>
+        )}
+      </header>
+      <FinishedBooks books={finished} />
+      {entries.map((n) => (
+        <div key={n.id} className="jsummary-entry">
+          <div className="note-date">{noteDate(n.createdAt)}</div>
+          {n.struck ? <p className="note-text redacted">{n.text.replace(/\S/g, '█')}</p> : <p className="note-text">{n.text}</p>}
+        </div>
+      ))}
+      {data.grateful.trim() && (
+        <p className="jgrateful">
+          <span>I'm grateful for:</span> {data.grateful.trim()}
+        </p>
+      )}
+    </article>
+  );
+}

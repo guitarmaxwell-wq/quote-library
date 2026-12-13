@@ -5,7 +5,15 @@ import { createAccount, signInWithPassword } from '../lib/supabase';
  * Email + password sign-in. The fields are marked up so browsers and phones offer to save the
  * password and fill it in next time. "Create your account" is only needed once.
  */
-export function SignIn({ linkError }: { linkError?: string | null }) {
+export function SignIn({
+  linkError,
+  title = 'The Quote Library',
+  motto = 'All the passages fit to keep',
+}: {
+  linkError?: string | null;
+  title?: string;
+  motto?: string | null;
+}) {
   const [mode, setMode] = useState<'signin' | 'create'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,8 +45,8 @@ export function SignIn({ linkError }: { linkError?: string | null }) {
   return (
     <div className="signin">
       <div className="masthead">
-        <h1 className="masthead-title">The Quote Library</h1>
-        <p className="masthead-motto">All the passages fit to keep</p>
+        <h1 className="masthead-title">{title}</h1>
+        {motto && <p className="masthead-motto">{motto}</p>}
         <div className="dateline">
           <span>Subscribers only</span>
         </div>

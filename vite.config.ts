@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  // One site, several home-screen apps: the Quote Library at /, the Journal at /journal/.
+  build: {
+    rollupOptions: {
+      input: { library: 'index.html', journal: 'journal/index.html' },
+    },
+  },
   worker: { format: 'es' },
   // Pre-bundle the model library at startup. Otherwise the dev server discovers it the first time
   // the worker loads, then reloads the page and interrupts tagging.
