@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { strike } from '../spirit/bell';
+import { ExercisePicture } from './pictures';
 import {
   STATIONS,
   allExercises,
@@ -79,6 +80,7 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
         return (
           <section key={`${e.exerciseId}-${i}`} className="wk-ex">
             <header className="wk-ex-head">
+              <ExercisePicture exercise={ex} className="wk-ex-pic" />
               <span className="wk-ex-name">{ex.name}</span>
               <span className="wk-ex-station">{stationName(ex.station)}</span>
               <button
@@ -360,7 +362,8 @@ function ExercisePicker({
               <div className="picker-station">{s.name}</div>
               {list.map((e) => (
                 <button key={e.id} className="picker-item" onClick={() => onPick(e)}>
-                  {e.name}
+                  <ExercisePicture exercise={e} className="picker-pic" />
+                  <span>{e.name}</span>
                 </button>
               ))}
             </div>

@@ -1,4 +1,5 @@
 import { dateOf, longDate } from '../journal/days';
+import { ExercisePicture } from './pictures';
 import { navigate } from '../lib/router';
 import { SCORE_LABEL, clock, exerciseOf, history, records, setScore, setText, stationName, type Kind, type TrainingSettings, type Workout } from './training';
 
@@ -63,6 +64,7 @@ export function ExerciseView({ id, workouts, settings }: { id: string; workouts:
       </button>
       <h1 className="page-title">{ex.name}</h1>
       <p className="exview-meta">{stationName(ex.station)}</p>
+      <ExercisePicture exercise={ex} className="exview-pic" />
       {h.length > 1 && <Chart points={h.map((x) => ({ day: x.day, v: x.score }))} kind={ex.kind} unit={settings.unit} />}
       {prs.length > 0 && (
         <dl className="prs">

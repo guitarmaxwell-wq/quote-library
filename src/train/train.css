@@ -179,3 +179,13 @@
 .wk-rest-fill { display: block; height: 100%; background: var(--accent); transform-origin: left; animation-name: wk-rest; animation-timing-function: linear; animation-fill-mode: forwards; }
 .wk-rest-time { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; font-size: 15px; }
 @keyframes wk-rest { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---- Exercise pictures ---- */
+.ex-pic { display: block; flex: none; color: var(--ink); }
+.ex-pic .pic-body { stroke: var(--accent); }
+.ex-pic .pic-body circle { fill: var(--accent); }
+.wk-ex-head { align-items: center; }
+.wk-ex-pic { width: 72px; height: 54px; margin-left: -6px; }
+.picker-item { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
+.picker-pic { width: 76px; height: 57px; }
+.exview-pic { width: 60%; max-width: 240px; height: auto; margin: 4px auto 14px; }
