@@ -44,9 +44,16 @@ const LOCAL_KEY = 'journal:v1';
 const LOCAL_LIBRARY_KEY = 'quote-library:v1';
 const cacheKey = (userId: string) => `journal:cache:${userId}`;
 
+/** A meditation sitting from Spirit, as far as the journal needs it. */
+export interface DaySitting {
+  day: string;
+  seconds: number;
+}
+
 interface Saved {
   days: JournalDay[];
   books: JournalBook[];
+  sittings?: DaySitting[];
 }
 
 function readJson<T>(key: string): T | null {
@@ -77,6 +84,10 @@ function localBooks(): JournalBook[] {
   }));
 }
 
+function localSittings(): DaySitting[] {
+  return (readJson<{ sittings?: DaySitting[] }>('spirit:v1')?.sittings ?? []).map((s) => ({ day: s.day, seconds: s.seconds }));
+}
+
 const toMap = (days: JournalDay[]) => new Map(days.map((d) => [d.day, d]));
 
 /**
@@ -89,6 +100,7 @@ export function useJournal(userId: string | null) {
   const key = userId ? cacheKey(userId) : LOCAL_KEY;
   const [days, setDays] = useState<Map<string, JournalDay>>(() => toMap(readJson<Saved>(key)?.days ?? []));
   const [books, setBooks] = useState<JournalBook[]>(() => (cloud ? (readJson<Saved>(key)?.books ?? []) : localBooks()));
+  const [sittings, setSittings] = useState<DaySitting[]>(() => (cloud ? (readJson<Saved>(key)?.sittings ?? []) : localSittings()));
   const [state, setState] = useState<SyncState>(cloud ? 'loading' : 'local');
   const [loaded, setLoaded] = useState(!cloud || !!readJson<Saved>(key));
   /** Days changed here that the account doesn't have yet. */
@@ -97,9 +109,13 @@ export function useJournal(userId: string | null) {
   daysRef.current = days;
 
   const remember = useCallback(
-    (nextDays: Map<string, JournalDay>, nextBooks?: JournalBook[]) => {
+    (nextDays: Map<string, JournalDay>, nextBooks?: JournalBook[], nextSittings?: DaySitting[]) => {
       const saved = readJson<Saved>(key);
-      writeJson(key, { days: [...nextDays.values()], books: nextBooks ?? saved?.books ?? [] });
+      writeJson(key, {
+        days: [...nextDays.values()],
+        books: nextBooks ?? saved?.books ?? [],
+        sittings: nextSittings ?? saved?.sittings ?? [],
+      });
     },
     [key],
   );
@@ -125,9 +141,10 @@ export function useJournal(userId: string | null) {
 
   const refresh = useCallback(async () => {
     if (!cloud) return;
-    const [dayRes, bookRes] = await Promise.all([
+    const [dayRes, bookRes, sitRes] = await Promise.all([
       cloud.from('journal_days').select('day,entries,mood,grateful,updated_at'),
       cloud.from('books').select('id,title,author,cover_url,finished_on,hidden'),
+      cloud.from('sittings').select('day,seconds'),
     ]);
     if (dayRes.error || bookRes.error) {
       setState('offline');
@@ -139,7 +156,10 @@ export function useJournal(userId: string | null) {
     const nextBooks = (bookRes.data as BookRow[]).map(fromBookRow);
     setDays(next);
     setBooks(nextBooks);
-    remember(next, nextBooks);
+    // Sittings are a nicety: if they can't be fetched, keep the last copy rather than fail.
+    const nextSittings = sitRes.error ? undefined : (sitRes.data as DaySitting[]);
+    if (nextSittings) setSittings(nextSittings);
+    remember(next, nextBooks, nextSittings);
     setLoaded(true);
     setState(pending.current.size ? 'saving' : 'saved');
     if (pending.current.size) void flush();
@@ -177,5 +197,5 @@ export function useJournal(userId: string | null) {
     [cloud, flush, remember],
   );
 
-  return { days, books, state, loaded, saveDay, retry: flush };
+  return { days, books, sittings, state, loaded, saveDay, retry: flush };
 }

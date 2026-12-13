@@ -55,9 +55,13 @@ export function finishedByDay(books: JournalBook[]): Map<string, JournalBook[]> 
   return out;
 }
 
-/** Every day with something on it, newest first: what I wrote or felt, or a book finished. */
-export function daysWithSomething(days: Map<string, JournalDay>, finished: Map<string, JournalBook[]>): string[] {
-  const all = new Set<string>();
+/** Every day with something on it, newest first: what I wrote or felt, a book finished, a sitting. */
+export function daysWithSomething(
+  days: Map<string, JournalDay>,
+  finished: Map<string, JournalBook[]>,
+  sat: Map<string, number> = new Map(),
+): string[] {
+  const all = new Set<string>(sat.keys());
   for (const d of days.values()) if (!isEmptyDay(d)) all.add(d.day);
   for (const day of finished.keys()) all.add(day);
   return [...all].sort().reverse();

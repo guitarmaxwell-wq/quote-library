@@ -3,10 +3,11 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // One site, several home-screen apps: the Quote Library at /, the Journal at /journal/.
+  // One site, several home-screen apps: the Quote Library at /, the Journal at /journal/,
+  // Spirit (meditation) at /spirit/.
   build: {
     rollupOptions: {
-      input: { library: 'index.html', journal: 'journal/index.html' },
+      input: { library: 'index.html', journal: 'journal/index.html', spirit: 'spirit/index.html' },
     },
   },
   worker: { format: 'es' },

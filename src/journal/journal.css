@@ -128,3 +128,10 @@
 .jcal-marks { display: flex; gap: 4px; height: 12px; align-items: center; }
 .jcal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
 .jcal-book { width: 5px; height: 9px; background: var(--accent); }
+
+/* ---- Marks from the other apps ---- */
+.jactivity { display: flex; justify-content: center; gap: 14px; margin: -4px 0 12px; }
+.jsummary .jactivity { justify-content: flex-start; margin: 0 0 8px; }
+.jact { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 14px; }
+.jact svg { color: var(--ink); }
+.jcal-sit { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink); box-sizing: border-box; }

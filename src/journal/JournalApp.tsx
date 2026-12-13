@@ -7,6 +7,7 @@ import { Calendar } from './Calendar';
 import { DayEditor, DaySummary } from './Day';
 import { addDays, dayOf, daysWithSomething, emptyDay, finishedByDay, isDay, longDate } from './days';
 import { useJournal } from './store';
+import { minutesByDay } from '../spirit/sittings';
 
 /** Signed in (or no account configured): the journal. Signed out: the sign-in page. */
 export default function JournalApp() {
@@ -18,12 +19,13 @@ export default function JournalApp() {
 }
 
 function Journal({ userId }: { userId: string | null }) {
-  const { days, books, state, loaded, saveDay, retry } = useJournal(userId);
+  const { days, books, sittings, state, loaded, saveDay, retry } = useJournal(userId);
   const route = useHashRoute();
   const { theme, cycle } = useTheme();
   const today = dayOf();
   const finished = useMemo(() => finishedByDay(books), [books]);
-  const listed = useMemo(() => daysWithSomething(days, finished), [days, finished]);
+  const sat = useMemo(() => minutesByDay(sittings), [sittings]);
+  const listed = useMemo(() => daysWithSomething(days, finished, sat), [days, finished, sat]);
   const get = (day: string) => days.get(day) ?? emptyDay(day);
 
   let page;
@@ -50,24 +52,24 @@ function Journal({ userId }: { userId: string | null }) {
             <span />
           )}
         </nav>
-        <DayEditor key={day} data={get(day)} finished={finished.get(day) ?? []} onSave={saveDay} />
+        <DayEditor key={day} data={get(day)} finished={finished.get(day) ?? []} satMinutes={sat.get(day)} onSave={saveDay} />
       </div>
     ) : (
       <p className="empty">No such day.</p>
     );
   } else if (route.startsWith('/calendar')) {
     tab = 'calendar';
-    page = <Calendar month={route.slice(10)} today={today} days={days} finished={finished} />;
+    page = <Calendar month={route.slice(10)} today={today} days={days} finished={finished} sat={sat} />;
   } else {
     const past = listed.filter((d) => d < today);
     page = (
       <>
         <Masthead count={listed.length} theme={theme} onTheme={cycle} />
-        <DayEditor key={today} data={get(today)} finished={finished.get(today) ?? []} onSave={saveDay} />
+        <DayEditor key={today} data={get(today)} finished={finished.get(today) ?? []} satMinutes={sat.get(today)} onSave={saveDay} />
         {past.length > 0 && (
           <div className="jpast">
             {past.map((day) => (
-              <DaySummary key={day} data={get(day)} finished={finished.get(day) ?? []} />
+              <DaySummary key={day} data={get(day)} finished={finished.get(day) ?? []} satMinutes={sat.get(day)} />
             ))}
           </div>
         )}

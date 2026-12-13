@@ -1,0 +1,53 @@
+/* ---- Spirit: built on the library's styles.css ---- */
+
+/* ---- Before a sitting ---- */
+.sit-ready { padding-top: 26px; text-align: center; }
+.intention { margin: 0 auto 26px; max-width: 520px; }
+.intention-text {
+  margin: 0;
+  font: italic 400 22px/1.5 var(--serif);
+  white-space: pre-wrap;
+}
+.intention-edit-link { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.intention-edit { margin: 0 auto 26px; max-width: 520px; text-align: left; }
+.intention-edit textarea {
+  width: 100%; box-sizing: border-box; resize: vertical;
+  font: italic 400 19px/1.5 var(--serif);
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px;
+}
+.intention-edit textarea:focus { outline: none; border-color: var(--focus); }
+.intention-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+.intention-actions .button { margin-top: 0; }
+
+.sit-lengths {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.sit-lengths .chip { min-width: 44px; font-size: 17px; padding: 6px 10px; cursor: pointer; }
+.sit-begin { margin: 26px auto 0; padding: 12px 46px; font-size: 20px; }
+
+/* ---- During a sitting: nothing but the time ---- */
+.spirit.sitting {
+  min-height: 100dvh; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sit-clock { font: 400 clamp(64px, 22vw, 120px)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.sit-progress { width: min(320px, 70vw); height: 2px; margin: 28px 0 46px; background: var(--line); }
+.sit-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.25s linear; }
+.sit-end .confirm { text-align: center; }
+
+/* ---- After ---- */
+.sit-done { padding-top: 50px; text-align: center; }
+.sit-done-mins { margin: 0 0 18px; font: 700 34px/1.2 var(--display); font-style: italic; }
+
+/* ---- The log ---- */
+.sit-log { padding-top: 10px; }
+.sit-day { padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.sit-day header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.sit-day h2 { margin: 0; font: 700 19px/1.25 var(--display); }
+.sit-day header span { color: var(--muted); font-size: 15px; }
+.sit-row { padding: 4px 0; }
+.sit-row-line { display: flex; justify-content: space-between; font-size: 17px; }
+.sit-intention { margin: 2px 0 4px; color: var(--muted); font-style: italic; white-space: pre-wrap; }

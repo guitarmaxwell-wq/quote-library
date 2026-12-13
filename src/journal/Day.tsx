@@ -6,11 +6,13 @@ import { MOODS, longDate, surname, type JournalBook, type JournalDay } from './d
 interface EditorProps {
   data: JournalDay;
   finished: JournalBook[];
+  /** Minutes meditated in Spirit that day. */
+  satMinutes?: number;
   onSave: (d: JournalDay) => void;
 }
 
 /** A day to write in: mood, any book finished, the day's entries, and what I'm grateful for. */
-export function DayEditor({ data, finished, onSave }: EditorProps) {
+export function DayEditor({ data, finished, satMinutes, onSave }: EditorProps) {
   const latest = useRef(data);
   latest.current = data;
   const save = (patch: Partial<JournalDay>) => onSave({ ...latest.current, ...patch });
@@ -18,6 +20,7 @@ export function DayEditor({ data, finished, onSave }: EditorProps) {
   return (
     <section className="jday">
       <MoodPicker value={data.mood} onChange={(mood) => save({ mood })} />
+      <Activity satMinutes={satMinutes} />
       <FinishedBooks books={finished} />
       <NotesThread
         className="jentries"
@@ -57,6 +60,34 @@ export function MoodPicker({ value, onChange }: { value: number | null; onChange
         {value ? MOODS[value - 1] : ' '}
       </div>
     </div>
+  );
+}
+
+/** Small marks for what the other apps saw that day: for now, a meditation sitting. */
+function Activity({ satMinutes }: { satMinutes?: number }) {
+  if (!satMinutes) return null;
+  return (
+    <div className="jactivity">
+      <span className="jact" title={`Meditated ${satMinutes} min`} aria-label={`Meditated ${satMinutes} minutes`}>
+        <EnsoIcon />
+        <span>{satMinutes} min</span>
+      </span>
+    </div>
+  );
+}
+
+/** A brushed circle, for a sitting. */
+function EnsoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+      <path
+        d="M19.2 8.6A8 8 0 1 1 13.6 4.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
@@ -120,7 +151,7 @@ function Gratitude({ value, onSave }: { value: string; onSave: (v: string) => vo
 }
 
 /** A past day as it reads in the list; the date opens it to add to it. */
-export function DaySummary({ data, finished }: { data: JournalDay; finished: JournalBook[] }) {
+export function DaySummary({ data, finished, satMinutes }: { data: JournalDay; finished: JournalBook[]; satMinutes?: number }) {
   const entries = [...data.entries].reverse();
   return (
     <article className="jsummary">
@@ -134,6 +165,7 @@ export function DaySummary({ data, finished }: { data: JournalDay; finished: Jou
           </span>
         )}
       </header>
+      <Activity satMinutes={satMinutes} />
       <FinishedBooks books={finished} />
       {entries.map((n) => (
         <div key={n.id} className="jsummary-entry">

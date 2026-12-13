@@ -7,12 +7,14 @@ interface Props {
   today: string;
   days: Map<string, JournalDay>;
   finished: Map<string, JournalBook[]>;
+  /** Minutes meditated, by day. */
+  sat: Map<string, number>;
 }
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /** A month at a glance: each day tinted by its mood, marked when written in or a book was finished. */
-export function Calendar({ month, today, days, finished }: Props) {
+export function Calendar({ month, today, days, finished, sat }: Props) {
   const m = /^(\d{4})-(\d{2})$/.exec(month);
   const now = dateOf(today);
   const year = m ? Number(m[1]) : now.getFullYear();
@@ -52,7 +54,8 @@ export function Calendar({ month, today, days, finished }: Props) {
             const d = days.get(day);
             const wrote = !!d && !isEmptyDay({ ...d, mood: null });
             const books = finished.get(day) ?? [];
-            const label = [day, d?.mood ? MOODS[d.mood - 1] : null, wrote ? 'written in' : null, books.length ? 'finished a book' : null]
+            const mins = sat.get(day);
+            const label = [day, d?.mood ? MOODS[d.mood - 1] : null, wrote ? 'written in' : null, books.length ? 'finished a book' : null, mins ? `meditated ${mins} minutes` : null]
               .filter(Boolean)
               .join(', ');
             return (
@@ -68,6 +71,7 @@ export function Calendar({ month, today, days, finished }: Props) {
                 <span className="jcal-marks">
                   {wrote && <span className="jcal-dot" />}
                   {books.length > 0 && <span className="jcal-book" />}
+                  {mins && <span className="jcal-sit" />}
                 </span>
               </button>
             );
