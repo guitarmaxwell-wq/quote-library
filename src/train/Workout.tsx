@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ConfirmButton } from '../components/ConfirmButton';
+import { strike } from '../spirit/bell';
 import {
   STATIONS,
   allExercises,
@@ -27,13 +28,43 @@ interface Props {
   onNewExercise: (e: Exercise) => void;
 }
 
+/** Cancels the bell waiting at the end of the current rest. */
+let cancelDing: (() => void) | null = null;
+function stopDing() {
+  cancelDing?.();
+  cancelDing = null;
+}
+
 /** A workout in progress: each exercise and its sets, ticked off as they're done. */
 export function WorkoutEditor({ running: r, workouts, settings, onChange, onFinish, onDiscard, onNewExercise }: Props) {
   const [picking, setPicking] = useState(r.entries.length === 0);
   const now = useNow(!r.editing);
   const doneSets = r.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
 
-  const setEntry = (i: number, sets: SetEntry[]) => onChange({ ...r, entries: r.entries.map((e, k) => (k === i ? { ...e, sets } : e)) });
+  const setEntry = (i: number, sets: SetEntry[], rest = r.rest?.entry === i ? undefined : r.rest) =>
+    onChange({ ...r, entries: r.entries.map((e, k) => (k === i ? { ...e, sets } : e)), rest });
+
+  /** The rest after ticking off set `k` of exercise `i`. The bell is scheduled now so it rings on time even with the phone locked. */
+  const startRest = (i: number, k: number): Running['rest'] => {
+    stopDing();
+    const seconds = settings.restSeconds;
+    if (r.editing || !seconds) return undefined;
+    cancelDing = strike(seconds, 880);
+    return { entry: i, set: k, seconds, endsAt: Date.now() + seconds * 1000 };
+  };
+  const endRest = () => {
+    stopDing();
+    onChange({ ...r, rest: undefined });
+  };
+
+  // When the rest runs out the bell rings (already scheduled); a buzz too, and the bar goes.
+  useEffect(() => {
+    if (r.rest && now >= r.rest.endsAt) {
+      cancelDing = null;
+      navigator.vibrate?.([200, 100, 200]);
+      onChange({ ...r, rest: undefined });
+    }
+  }, [now, r, onChange]);
 
   return (
     <div className="wk">
@@ -50,7 +81,14 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
             <header className="wk-ex-head">
               <span className="wk-ex-name">{ex.name}</span>
               <span className="wk-ex-station">{stationName(ex.station)}</span>
-              <button className="wk-x" aria-label={`Remove ${ex.name}`} onClick={() => onChange({ ...r, entries: r.entries.filter((_, k) => k !== i) })}>
+              <button
+                className="wk-x"
+                aria-label={`Remove ${ex.name}`}
+                onClick={() => {
+                  if (r.rest) stopDing();
+                  onChange({ ...r, entries: r.entries.filter((_, k) => k !== i), rest: undefined });
+                }}
+              >
                 ×
               </button>
             </header>
@@ -62,8 +100,8 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
                 <span aria-hidden>✓</span>
               </div>
               {e.sets.map((s, k) => (
+                <Fragment key={k}>
                 <SetRow
-                  key={k}
                   n={k + 1}
                   set={s}
                   kind={ex.kind}
@@ -73,10 +111,15 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
                     const { done: _d, ...nums } = next;
                     const empty = (x: SetEntry) => x.reps === undefined && x.weight === undefined && x.distance === undefined && x.seconds === undefined;
                     const carry = next.done && !s.done;
-                    setEntry(i, e.sets.map((x, j) => (j === k ? next : carry && j > k && !x.done && empty(x) ? { ...nums, done: false } : x)));
+                    const resting = r.rest?.entry === i && r.rest.set === k;
+                    if (s.done && !next.done && resting) stopDing();
+                    const rest = carry ? startRest(i, k) : s.done && !next.done && resting ? undefined : r.rest;
+                    setEntry(i, e.sets.map((x, j) => (j === k ? next : carry && j > k && !x.done && empty(x) ? { ...nums, done: false } : x)), rest);
                   }}
                   onRemove={e.sets.length > 1 ? () => setEntry(i, e.sets.filter((_, j) => j !== k)) : undefined}
                 />
+                {r.rest?.entry === i && r.rest.set === k && <RestBar rest={r.rest} now={now} onSkip={endRest} />}
+                </Fragment>
               ))}
             </div>
             <button
@@ -114,7 +157,7 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
       )}
 
       <div className="wk-foot">
-        <button className="button" disabled={!doneSets} onClick={onFinish}>
+        <button className="button" disabled={!doneSets} onClick={() => (stopDing(), onFinish())}>
           {r.editing ? 'Save' : 'Finish'}
         </button>
         <ConfirmButton
@@ -122,10 +165,24 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
           message={r.editing ? 'Leave without saving these changes?' : 'Throw this workout away?'}
           confirmLabel={r.editing ? 'Leave' : 'Discard'}
           danger={!r.editing}
-          onConfirm={onDiscard}
+          onConfirm={() => (stopDing(), onDiscard())}
         />
       </div>
     </div>
+  );
+}
+
+/** The rest after a set: a bar running down to the next one. Tap it to skip the rest. */
+function RestBar({ rest, now, onSkip }: { rest: NonNullable<Running['rest']>; now: number; onSkip: () => void }) {
+  const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
+  const elapsed = rest.seconds - (rest.endsAt - Date.now()) / 1000;
+  return (
+    <button className="wk-rest" onClick={onSkip} aria-label={`Rest, ${left} seconds left. Skip`}>
+      <span className="wk-rest-track">
+        <span key={rest.endsAt} className="wk-rest-fill" style={{ animationDuration: `${rest.seconds}s`, animationDelay: `${-elapsed}s` }} />
+      </span>
+      <span className="wk-rest-time">{clock(left)}</span>
+    </button>
   );
 }
 

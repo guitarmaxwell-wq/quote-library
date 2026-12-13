@@ -37,6 +37,7 @@ interface SettingsRow {
   routines: TrainingSettings['routines'];
   exercises: TrainingSettings['exercises'];
   plans: TrainingSettings['plans'];
+  rest_seconds: number;
 }
 
 /** Without an account (VITE_LOCAL_ONLY, for testing) everything stays in this browser. */
@@ -152,6 +153,7 @@ export function useTraining(userId: string | null) {
         routines: s.routines,
         exercises: s.exercises,
         plans: s.plans,
+        rest_seconds: s.restSeconds,
         updated_at: new Date().toISOString(),
       });
       if (error) ok = false;
@@ -169,7 +171,7 @@ export function useTraining(userId: string | null) {
     if (!cloud) return;
     const [wr, sr] = await Promise.all([
       cloud.from('workouts').select('id,day,started_at,ended_at,name,entries,notes'),
-      cloud.from('training_settings').select('unit,weekly_goal,routines,exercises,plans').maybeSingle(),
+      cloud.from('training_settings').select('unit,weekly_goal,routines,exercises,plans,rest_seconds').maybeSingle(),
     ]);
     if (wr.error || sr.error) return setState('offline');
     const fromCloud = (wr.data as WorkoutRow[]).map(fromRow).filter((w) => !deletes.current.has(w.id));
@@ -181,7 +183,7 @@ export function useTraining(userId: string | null) {
     const next: { workouts: Workout[]; settings?: TrainingSettings } = { workouts: merged };
     if (!settingsPending.current && sr.data) {
       const r = sr.data as SettingsRow;
-      next.settings = { unit: r.unit, weeklyGoal: r.weekly_goal, routines: r.routines ?? [], exercises: r.exercises ?? [], plans: r.plans ?? {} };
+      next.settings = { unit: r.unit, weeklyGoal: r.weekly_goal, routines: r.routines ?? [], exercises: r.exercises ?? [], plans: r.plans ?? {}, restSeconds: r.rest_seconds ?? 90 };
     }
     commit(next);
     setLoaded(true);

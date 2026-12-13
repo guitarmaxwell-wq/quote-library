@@ -116,8 +116,10 @@ export interface TrainingSettings {
   exercises: Exercise[];
   /** Week start (a Monday) → the parts of the gym I mean to use that week. */
   plans: Record<string, string[]>;
+  /** Rest between sets, in seconds; 0 means no rest timer. */
+  restSeconds: number;
 }
-export const DEFAULT_SETTINGS: TrainingSettings = { unit: 'lb', weeklyGoal: 3, routines: [], exercises: [], plans: {} };
+export const DEFAULT_SETTINGS: TrainingSettings = { unit: 'lb', weeklyGoal: 3, routines: [], exercises: [], plans: {}, restSeconds: 90 };
 
 /** A workout in progress, kept on this device until it's finished. */
 export interface Running {
@@ -130,6 +132,8 @@ export interface Running {
   day?: string;
   endedAt?: string;
   notes?: string;
+  /** The rest after a set: which set, and when it ends. */
+  rest?: { entry: number; set: number; seconds: number; endsAt: number };
 }
 
 export const allExercises = (s: TrainingSettings) => [...EXERCISES, ...s.exercises];

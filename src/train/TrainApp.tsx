@@ -88,6 +88,7 @@ function Log({ userId }: { userId: string | null }) {
         onPlan={(start, stations) => saveSettings((s) => ({ plans: { ...s.plans, [start]: stations } }))}
         onGoal={(n) => saveSettings({ weeklyGoal: n })}
         onUnit={(u) => saveSettings({ unit: u })}
+        onRest={(n) => saveSettings({ restSeconds: n })}
       />
     );
   } else if (route.startsWith('/ex/')) {

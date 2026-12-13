@@ -172,3 +172,10 @@
 .exview-sets { font-variant-numeric: tabular-nums; }
 .picker-new { border-bottom: none; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
 .recent-row { grid-template-columns: auto 1fr auto; } .recent-day { white-space: nowrap; min-width: 92px; }
+
+/* ---- Rest between sets ---- */
+.wk-rest { display: flex; align-items: center; gap: 10px; width: 100%; padding: 2px 0 8px 42px; border: none; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.wk-rest-track { flex: 1; height: 6px; background: var(--line); overflow: hidden; border-radius: 3px; }
+.wk-rest-fill { display: block; height: 100%; background: var(--accent); transform-origin: left; animation-name: wk-rest; animation-timing-function: linear; animation-fill-mode: forwards; }
+.wk-rest-time { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; font-size: 15px; }
+@keyframes wk-rest { from { transform: scaleX(1); } to { transform: scaleX(0); } }

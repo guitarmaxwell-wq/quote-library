@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { addDays, dateOf, dayOf } from '../journal/days';
 import { navigate } from '../lib/router';
-import { STATIONS, inWeek, minutesOf, stationsUsed, streak, weekDays, weekStart, type TrainingSettings, type Workout } from './training';
+import { STATIONS, clock, inWeek, minutesOf, stationsUsed, streak, weekDays, weekStart, type TrainingSettings, type Workout } from './training';
 
 /** Line drawings of each part of the gym, in a 120 × 90 box. */
 const DRAWINGS: Record<string, ReactNode> = {
@@ -125,12 +125,13 @@ interface Props {
   onPlan: (start: string, stations: string[]) => void;
   onGoal: (n: number) => void;
   onUnit: (u: 'lb' | 'kg') => void;
+  onRest: (seconds: number) => void;
 }
 
 const fmt = (day: string, opts: Intl.DateTimeFormatOptions) => dateOf(day).toLocaleDateString('en-US', opts);
 
 /** One week at the gym: what I mean to use, ticked off as I use it, and the days I trained. */
-export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit }: Props) {
+export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onRest }: Props) {
   const thisWeek = weekStart(dayOf());
   const week = inWeek(workouts, start);
   const used = stationsUsed(week, settings);
@@ -219,6 +220,16 @@ export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit }: P
           </button>
           <span>{goal} a week</span>
           <button className="chip" aria-label="More a week" disabled={goal >= 14} onClick={() => onGoal(goal + 1)}>
+            +
+          </button>
+        </span>
+        <span className="gw-setting">
+          Rest
+          <button className="chip" aria-label="Shorter rest" disabled={settings.restSeconds <= 0} onClick={() => onRest(Math.max(0, settings.restSeconds - 15))}>
+            −
+          </button>
+          <span>{settings.restSeconds ? clock(settings.restSeconds) : 'Off'}</span>
+          <button className="chip" aria-label="Longer rest" disabled={settings.restSeconds >= 600} onClick={() => onRest(Math.min(600, settings.restSeconds + 15))}>
             +
           </button>
         </span>
