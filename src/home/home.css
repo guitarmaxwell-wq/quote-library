@@ -1,0 +1,18 @@
+/* ---- The home page: every app on one sheet ---- */
+.home { padding-bottom: 40px; }
+.app-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; margin-top: 18px; border-top: 1px solid var(--line); }
+.app-card {
+  display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 14px; align-items: center;
+  padding: 18px 6px; border-bottom: 1px solid var(--line);
+  color: var(--ink); text-decoration: none;
+}
+.app-icon { grid-row: span 2; width: 52px; height: 52px; color: var(--accent); }
+.app-icon svg { width: 100%; height: 100%; display: block; }
+.app-name { font: 900 26px/1.1 var(--display); }
+.app-line { color: var(--muted); font-style: italic; font-size: 17px; margin-top: 3px; }
+.app-card:hover .app-name { color: var(--accent); }
+.app-card:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (min-width: 560px) {
+  .app-cards { border-left: 1px solid var(--line); }
+  .app-card { border-right: 1px solid var(--line); padding: 22px 18px; }
+}
