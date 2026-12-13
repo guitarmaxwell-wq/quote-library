@@ -9,6 +9,7 @@ import { addDays, dayOf, daysWithSomething, emptyDay, finishedByDay, isDay, long
 import { useJournal } from './store';
 import { minutesByDay } from '../spirit/sittings';
 import { countByDay } from './days';
+import { minutesByDay as trainedMinutes } from '../train/training';
 
 /** Signed in (or no account configured): the journal. Signed out: the sign-in page. */
 export default function JournalApp() {
@@ -20,16 +21,17 @@ export default function JournalApp() {
 }
 
 function Journal({ userId }: { userId: string | null }) {
-  const { days, books, sittings, paintedOn, state, loaded, saveDay, retry } = useJournal(userId);
+  const { days, books, sittings, paintedOn, trained, state, loaded, saveDay, retry } = useJournal(userId);
   const route = useHashRoute();
   const { theme, cycle } = useTheme();
   const today = dayOf();
   const finished = useMemo(() => finishedByDay(books), [books]);
   const sat = useMemo(() => minutesByDay(sittings), [sittings]);
   const painted = useMemo(() => countByDay(paintedOn), [paintedOn]);
+  const workedOut = useMemo(() => trainedMinutes(trained), [trained]);
   const listed = useMemo(
-    () => daysWithSomething(days, finished, new Map([...painted, ...sat])),
-    [days, finished, sat, painted],
+    () => daysWithSomething(days, finished, new Map([...painted, ...workedOut, ...sat])),
+    [days, finished, sat, painted, workedOut],
   );
   const get = (day: string) => days.get(day) ?? emptyDay(day);
 
@@ -57,24 +59,24 @@ function Journal({ userId }: { userId: string | null }) {
             <span />
           )}
         </nav>
-        <DayEditor key={day} data={get(day)} finished={finished.get(day) ?? []} satMinutes={sat.get(day)} paintings={painted.get(day)} onSave={saveDay} />
+        <DayEditor key={day} data={get(day)} finished={finished.get(day) ?? []} satMinutes={sat.get(day)} paintings={painted.get(day)} trainMinutes={workedOut.get(day)} onSave={saveDay} />
       </div>
     ) : (
       <p className="empty">No such day.</p>
     );
   } else if (route.startsWith('/calendar')) {
     tab = 'calendar';
-    page = <Calendar month={route.slice(10)} today={today} days={days} finished={finished} sat={sat} painted={painted} />;
+    page = <Calendar month={route.slice(10)} today={today} days={days} finished={finished} sat={sat} painted={painted} trained={workedOut} />;
   } else {
     const past = listed.filter((d) => d < today);
     page = (
       <>
         <Masthead count={listed.length} theme={theme} onTheme={cycle} />
-        <DayEditor key={today} data={get(today)} finished={finished.get(today) ?? []} satMinutes={sat.get(today)} paintings={painted.get(today)} onSave={saveDay} />
+        <DayEditor key={today} data={get(today)} finished={finished.get(today) ?? []} satMinutes={sat.get(today)} paintings={painted.get(today)} trainMinutes={workedOut.get(today)} onSave={saveDay} />
         {past.length > 0 && (
           <div className="jpast">
             {past.map((day) => (
-              <DaySummary key={day} data={get(day)} finished={finished.get(day) ?? []} satMinutes={sat.get(day)} paintings={painted.get(day)} />
+              <DaySummary key={day} data={get(day)} finished={finished.get(day) ?? []} satMinutes={sat.get(day)} paintings={painted.get(day)} trainMinutes={workedOut.get(day)} />
             ))}
           </div>
         )}

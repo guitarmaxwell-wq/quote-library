@@ -10,11 +10,13 @@ interface EditorProps {
   satMinutes?: number;
   /** Paintings finished in the Gallery that day. */
   paintings?: number;
+  /** Minutes trained in the Training log that day. */
+  trainMinutes?: number;
   onSave: (d: JournalDay) => void;
 }
 
 /** A day to write in: mood, any book finished, the day's entries, and what I'm grateful for. */
-export function DayEditor({ data, finished, satMinutes, paintings, onSave }: EditorProps) {
+export function DayEditor({ data, finished, satMinutes, paintings, trainMinutes, onSave }: EditorProps) {
   const latest = useRef(data);
   latest.current = data;
   const save = (patch: Partial<JournalDay>) => onSave({ ...latest.current, ...patch });
@@ -22,7 +24,7 @@ export function DayEditor({ data, finished, satMinutes, paintings, onSave }: Edi
   return (
     <section className="jday">
       <MoodPicker value={data.mood} onChange={(mood) => save({ mood })} />
-      <Activity satMinutes={satMinutes} paintings={paintings} />
+      <Activity satMinutes={satMinutes} paintings={paintings} trainMinutes={trainMinutes} />
       <FinishedBooks books={finished} />
       <NotesThread
         className="jentries"
@@ -66,10 +68,16 @@ export function MoodPicker({ value, onChange }: { value: number | null; onChange
 }
 
 /** Small marks for what the other apps saw that day: a meditation sitting, a painting finished. */
-function Activity({ satMinutes, paintings }: { satMinutes?: number; paintings?: number }) {
-  if (!satMinutes && !paintings) return null;
+function Activity({ satMinutes, paintings, trainMinutes }: { satMinutes?: number; paintings?: number; trainMinutes?: number }) {
+  if (!satMinutes && !paintings && !trainMinutes) return null;
   return (
     <div className="jactivity">
+      {trainMinutes ? (
+        <a className="jact" href="/train/" target="_blank" rel="noopener" title={`Trained ${trainMinutes} min`} aria-label={`Trained ${trainMinutes} minutes`}>
+          <DumbbellIcon />
+          <span>{trainMinutes} min</span>
+        </a>
+      ) : null}
       {satMinutes ? (
         <span className="jact" title={`Meditated ${satMinutes} min`} aria-label={`Meditated ${satMinutes} minutes`}>
           <EnsoIcon />
@@ -90,6 +98,18 @@ function Activity({ satMinutes, paintings }: { satMinutes?: number; paintings?: 
         </a>
       ) : null}
     </div>
+  );
+}
+
+/** A dumbbell, for a workout. */
+function DumbbellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 12h8" />
+      <rect x="4" y="7" width="4" height="10" rx="1" />
+      <rect x="16" y="7" width="4" height="10" rx="1" />
+      <path d="M2 10v4M22 10v4" />
+    </svg>
   );
 }
 
@@ -184,11 +204,13 @@ export function DaySummary({
   finished,
   satMinutes,
   paintings,
+  trainMinutes,
 }: {
   data: JournalDay;
   finished: JournalBook[];
   satMinutes?: number;
   paintings?: number;
+  trainMinutes?: number;
 }) {
   const entries = [...data.entries].reverse();
   return (
@@ -203,7 +225,7 @@ export function DaySummary({
           </span>
         )}
       </header>
-      <Activity satMinutes={satMinutes} paintings={paintings} />
+      <Activity satMinutes={satMinutes} paintings={paintings} trainMinutes={trainMinutes} />
       <FinishedBooks books={finished} />
       {entries.map((n) => (
         <div key={n.id} className="jsummary-entry">
