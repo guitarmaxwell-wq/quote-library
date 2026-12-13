@@ -32,13 +32,23 @@ function Journal({ userId }: { userId: string | null }) {
     const day = route.slice(5);
     page = isDay(day) ? (
       <div className="jday-page">
-        <button className="link back" onClick={() => (history.length > 1 ? history.back() : navigate('/'))}>
+        <button className="link back" onClick={() => navigate('/')}>
           ‹ Back
         </button>
         <nav className="jday-steps">
-          <a href={`#/day/${addDays(day, -1)}`} aria-label="The day before">‹</a>
+          {/* Stepping between days replaces the page rather than adding to history, so the
+              phone's swipe-back doesn't walk back through every day visited. */}
+          <a href={`#/day/${addDays(day, -1)}`} aria-label="The day before" onClick={stepTo(addDays(day, -1))}>
+            ‹
+          </a>
           <h1 className="page-title">{longDate(day)}</h1>
-          {day < today ? <a href={`#/day/${addDays(day, 1)}`} aria-label="The day after">›</a> : <span />}
+          {day < today ? (
+            <a href={`#/day/${addDays(day, 1)}`} aria-label="The day after" onClick={stepTo(addDays(day, 1))}>
+              ›
+            </a>
+          ) : (
+            <span />
+          )}
         </nav>
         <DayEditor key={day} data={get(day)} finished={finished.get(day) ?? []} onSave={saveDay} />
       </div>
@@ -91,6 +101,11 @@ function Journal({ userId }: { userId: string | null }) {
     </>
   );
 }
+
+const stepTo = (day: string) => (e: React.MouseEvent) => {
+  e.preventDefault();
+  location.replace(`#/day/${day}`);
+};
 
 function Masthead({ count, theme, onTheme }: { count: number; theme: ThemeChoice; onTheme: () => void }) {
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
