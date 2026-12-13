@@ -8,11 +8,13 @@ interface EditorProps {
   finished: JournalBook[];
   /** Minutes meditated in Spirit that day. */
   satMinutes?: number;
+  /** Paintings finished in the Gallery that day. */
+  paintings?: number;
   onSave: (d: JournalDay) => void;
 }
 
 /** A day to write in: mood, any book finished, the day's entries, and what I'm grateful for. */
-export function DayEditor({ data, finished, satMinutes, onSave }: EditorProps) {
+export function DayEditor({ data, finished, satMinutes, paintings, onSave }: EditorProps) {
   const latest = useRef(data);
   latest.current = data;
   const save = (patch: Partial<JournalDay>) => onSave({ ...latest.current, ...patch });
@@ -20,7 +22,7 @@ export function DayEditor({ data, finished, satMinutes, onSave }: EditorProps) {
   return (
     <section className="jday">
       <MoodPicker value={data.mood} onChange={(mood) => save({ mood })} />
-      <Activity satMinutes={satMinutes} />
+      <Activity satMinutes={satMinutes} paintings={paintings} />
       <FinishedBooks books={finished} />
       <NotesThread
         className="jentries"
@@ -63,16 +65,42 @@ export function MoodPicker({ value, onChange }: { value: number | null; onChange
   );
 }
 
-/** Small marks for what the other apps saw that day: for now, a meditation sitting. */
-function Activity({ satMinutes }: { satMinutes?: number }) {
-  if (!satMinutes) return null;
+/** Small marks for what the other apps saw that day: a meditation sitting, a painting finished. */
+function Activity({ satMinutes, paintings }: { satMinutes?: number; paintings?: number }) {
+  if (!satMinutes && !paintings) return null;
   return (
     <div className="jactivity">
-      <span className="jact" title={`Meditated ${satMinutes} min`} aria-label={`Meditated ${satMinutes} minutes`}>
-        <EnsoIcon />
-        <span>{satMinutes} min</span>
-      </span>
+      {satMinutes ? (
+        <span className="jact" title={`Meditated ${satMinutes} min`} aria-label={`Meditated ${satMinutes} minutes`}>
+          <EnsoIcon />
+          <span>{satMinutes} min</span>
+        </span>
+      ) : null}
+      {paintings ? (
+        <a
+          className="jact"
+          href="/paint/"
+          target="_blank"
+          rel="noopener"
+          title={paintings === 1 ? 'Finished a painting' : `Finished ${paintings} paintings`}
+          aria-label={paintings === 1 ? 'Finished a painting' : `Finished ${paintings} paintings`}
+        >
+          <EaselIcon />
+          {paintings > 1 && <span>{paintings}</span>}
+        </a>
+      ) : null}
     </div>
+  );
+}
+
+/** A small framed canvas on an easel, for a finished painting. */
+function EaselIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="3.5" width="14" height="11" rx="0.5" />
+      <path d="M8 11.5l3-3 2.5 2.5 1.5-1.5 2 2" />
+      <path d="M9 14.5L6.5 21M15 14.5l2.5 6.5M12 14.5V19" />
+    </svg>
   );
 }
 
@@ -151,7 +179,17 @@ function Gratitude({ value, onSave }: { value: string; onSave: (v: string) => vo
 }
 
 /** A past day as it reads in the list; the date opens it to add to it. */
-export function DaySummary({ data, finished, satMinutes }: { data: JournalDay; finished: JournalBook[]; satMinutes?: number }) {
+export function DaySummary({
+  data,
+  finished,
+  satMinutes,
+  paintings,
+}: {
+  data: JournalDay;
+  finished: JournalBook[];
+  satMinutes?: number;
+  paintings?: number;
+}) {
   const entries = [...data.entries].reverse();
   return (
     <article className="jsummary">
@@ -165,7 +203,7 @@ export function DaySummary({ data, finished, satMinutes }: { data: JournalDay; f
           </span>
         )}
       </header>
-      <Activity satMinutes={satMinutes} />
+      <Activity satMinutes={satMinutes} paintings={paintings} />
       <FinishedBooks books={finished} />
       {entries.map((n) => (
         <div key={n.id} className="jsummary-entry">

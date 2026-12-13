@@ -1,0 +1,132 @@
+/* ---- The Gallery: built on the library's styles.css ---- */
+
+:root {
+  --wall: #6e2a22;          /* a salon's oxblood wall */
+  --wall-light: #7d342b;
+  --gilt: #b08a3e;
+  --gilt-dark: #7a5a22;
+}
+:root[data-theme='dark'] { --wall: #3a1a16; --wall-light: #46211c; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --wall: #3a1a16; --wall-light: #46211c; }
+}
+
+.paint.wide { max-width: 1100px; }
+.wall-actions { display: flex; justify-content: flex-end; margin: 14px 0 12px; }
+.wall-actions .button { margin-top: 0; }
+
+/* ---- The wall ---- */
+.wall {
+  padding: 22px 12px 26px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 220, 170, 0.18), transparent 60%),
+    linear-gradient(var(--wall-light), var(--wall));
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+  border-bottom: 10px solid #3b2618; /* the dado rail */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wall-row { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.wall-row + .wall-row { margin-top: 18px; }
+.framed {
+  position: relative; flex: none; padding: 10px; border: none; cursor: pointer;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  transition: transform 0.15s;
+}
+.framed .canvas { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); pointer-events: none; }
+.canvas.blank { background: var(--chip); }
+.frame-gilt { background: linear-gradient(135deg, #e0c27a, var(--gilt) 35%, var(--gilt-dark) 70%, #d4b264); }
+.frame-walnut { background: linear-gradient(135deg, #6a4630, #4a2e1d 50%, #2f1d12); }
+.frame-black { background: linear-gradient(135deg, #3a3a3a, #111 60%); }
+.frame-white { background: linear-gradient(135deg, #fbf8f0, #e2dccd 70%); }
+.frame-oak { background: linear-gradient(135deg, #c7a274, #a27d4f 60%, #8a6a40); }
+@media (hover: hover) and (pointer: fine) {
+  .wall:not(.arranging) .framed:hover { transform: translateY(-3px); }
+}
+.framed.dragging { z-index: 5; box-shadow: 0 18px 30px rgba(0, 0, 0, 0.55); transition: none; }
+.wall.arranging .framed:not(.dragging) { transition: transform 0.15s; }
+
+/* ---- Adding a painting ---- */
+.padd .page-title, .path .page-title, .step .page-title { margin-top: 10px; }
+.pphoto-pick {
+  position: relative; display: grid; place-items: center;
+  min-height: 180px; margin: 6px 0 18px;
+  border: 1px dashed var(--line); background: var(--surface); color: var(--muted);
+  font-variant: small-caps; letter-spacing: 0.08em; cursor: pointer;
+}
+.pphoto-pick.has-photo { border-style: solid; padding: 10px; }
+.pphoto-pick img { max-width: 100%; max-height: 340px; display: block; }
+.pphoto-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pfields-row { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; }
+.pfields-row input[type='date'] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); padding: 6px 8px; }
+.psize { display: flex; align-items: center; gap: 8px; }
+.psize input { width: 5em; }
+
+/* ---- One painting ---- */
+.pview-photo { margin: 10px 0 16px; text-align: center; }
+.pview-photo img { max-width: 100%; max-height: 72vh; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.pview-head { text-align: center; margin-bottom: 18px; }
+.pview-head h1 { margin: 0; font: 900 28px/1.15 var(--display); }
+.pview-meta { margin: 6px 0 0; color: var(--muted); }
+.pview-edit-link { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.pview-edit { margin-bottom: 18px; }
+.pview-steps { margin: 0 0 20px; }
+.step-chip {
+  display: block; padding: 8px 0; border-bottom: 1px solid var(--line);
+  color: var(--ink); text-decoration: none;
+}
+.step-chip-path { font-variant: small-caps; letter-spacing: 0.06em; color: var(--accent); margin-right: 6px; }
+.pview-steps .chip.add { margin-top: 10px; cursor: pointer; }
+
+/* ---- Practice: paths ---- */
+.paths-group { margin: 22px 0 4px; font-size: 14px; font-variant: small-caps; letter-spacing: 0.1em; color: var(--muted); font-weight: 400; }
+.path-row { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.path-row-head { display: flex; justify-content: space-between; align-items: baseline; }
+.path-name { font: 700 20px/1.2 var(--display); }
+.path-count { color: var(--muted); font-size: 15px; }
+.path-bar { display: block; height: 3px; margin: 8px 0 6px; background: var(--line); }
+.path-bar span { display: block; height: 100%; background: var(--accent); }
+.path-next { display: block; color: var(--muted); font-style: italic; }
+.path-row:hover .path-name { color: var(--accent); }
+.path-aim { color: var(--muted); font-style: italic; margin: 0 0 12px; }
+
+.step-list { list-style: none; padding: 0; margin: 0; }
+.step-item a { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.step-mark { width: 1em; text-align: center; color: var(--accent); }
+.step-num { min-width: 1.4em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step-title { font-size: 18px; }
+.step-item.next .step-title { font-weight: 600; }
+.step-item.locked { opacity: 0.45; }
+.step-item a:hover .step-title { color: var(--accent); }
+
+/* ---- Practice: one step ---- */
+.step-kicker { margin: 10px 0 0; font-size: 14px; font-variant: small-caps; letter-spacing: 0.08em; color: var(--accent); }
+.step .page-title { margin-top: 2px; }
+.step-locked { color: var(--muted); font-style: italic; }
+.step-locked a { color: inherit; }
+.step-body { margin: 0 0 18px; }
+.step-body dt { margin-top: 14px; font-size: 14px; font-variant: small-caps; letter-spacing: 0.08em; color: var(--muted); }
+.step-body dd { margin: 2px 0 0; font-size: 18px; line-height: 1.45; }
+.step-paintings { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.step-thumb { width: 84px; height: 84px; display: block; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.step-thumb img, .step-thumb .canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+.step-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.step-actions .button { margin-top: 0; text-decoration: none; }
+.step-done { color: var(--muted); }
+
+/* ---- Picking steps for a painting ---- */
+.step-picker { margin: 4px 0 18px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
+.step-picker-head { display: flex; justify-content: space-between; align-items: baseline; }
+.step-picker-path + .step-picker-path { margin-top: 8px; }
+.step-picker-name { font-variant: small-caps; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 2px; }
+.step-picker .toggle-row { padding: 3px 0; }
+
+/* ---- Today's painting ---- */
+.today { display: block; margin: 18px 0 6px; padding: 14px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--surface); color: var(--ink); text-decoration: none; }
+.today-kicker { display: block; font-size: 14px; font-variant: small-caps; letter-spacing: 0.08em; color: var(--accent); }
+.today-title { display: block; margin: 2px 0 6px; font: 700 22px/1.2 var(--display); }
+.today-paint { display: block; color: var(--muted); line-height: 1.4; }
+.today:hover .today-title { color: var(--accent); }
+.today-rest { margin: 18px 0 6px; color: var(--muted); font-variant: small-caps; letter-spacing: 0.08em; }
