@@ -120,6 +120,7 @@ function Masthead({ count, theme, onTheme }: { count: number; theme: ThemeChoice
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   return (
     <div className="masthead">
+      <a className="home-link" href="/home/">Home</a>
       <button className="edition-toggle" onClick={onTheme}>
         {THEME_LABELS[theme]}
       </button>

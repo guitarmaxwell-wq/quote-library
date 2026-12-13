@@ -142,6 +142,7 @@ function Spirit({ userId }: { userId: string | null }) {
     <>
       <main className="page spirit">
         <div className="masthead">
+          <a className="home-link" href="/home/">Home</a>
           <button className="edition-toggle" onClick={cycle}>
             {THEME_LABELS[theme]}
           </button>

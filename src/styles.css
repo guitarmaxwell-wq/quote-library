@@ -97,6 +97,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .edition-toggle::before { content: '◐ '; font-variant: normal; }
 .edition-toggle:hover { color: var(--accent); }
+.home-link {
+  position: absolute; left: 0; top: 26px;
+  color: var(--muted); text-decoration: none;
+  font-size: 14px; font-variant: small-caps; letter-spacing: 0.06em;
+}
+.home-link::before { content: "\2302  "; font-variant: normal; }
+.home-link:hover { color: var(--accent); }
 .masthead-title {
   margin: 0;
   font: 400 clamp(38px, 11vw, 60px)/1.05 var(--masthead);

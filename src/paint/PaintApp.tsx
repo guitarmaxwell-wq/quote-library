@@ -48,6 +48,7 @@ function Gallery({ userId }: { userId: string | null }) {
     page = (
       <>
         <div className="masthead">
+          <a className="home-link" href="/home/">Home</a>
           <button className="edition-toggle" onClick={cycle}>
             {THEME_LABELS[theme]}
           </button>
