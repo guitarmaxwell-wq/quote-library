@@ -67,13 +67,6 @@ export function daysWithSomething(
   return [...all].sort().reverse();
 }
 
-/** How many times each day appears. */
-export function countByDay(days: string[]): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const d of days) out.set(d, (out.get(d) ?? 0) + 1);
-  return out;
-}
-
 /** The weeks of a month as rows of seven days (Sunday first); null pads the edges. */
 export function monthGrid(year: number, month: number): (string | null)[][] {
   const first = new Date(year, month, 1);

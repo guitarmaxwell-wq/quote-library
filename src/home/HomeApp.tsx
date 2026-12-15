@@ -8,7 +8,6 @@ interface Glance {
   wroteToday?: boolean;
   mood?: number | null;
   satMinutes?: number;
-  paintings?: number;
   workouts?: number;
   goal?: number;
 }
@@ -38,7 +37,6 @@ async function glance(signedIn: boolean): Promise<Glance> {
     const lib = read<{ books?: { finishedOn?: string[] }[] }>('quote-library:v1');
     const jd = read<{ days?: { day: string; entries: unknown[]; mood: number | null }[] }>('journal:v1');
     const sp = read<{ sittings?: { day: string; seconds: number }[] }>('spirit:v1');
-    const pa = read<{ paintings?: unknown[] }>('paint:v1');
     const tr = read<{ workouts?: { day: string }[]; settings?: { weeklyGoal?: number } }>('train:v1');
     const day = jd?.days?.find((d) => d.day === today);
     return {
@@ -46,17 +44,15 @@ async function glance(signedIn: boolean): Promise<Glance> {
       wroteToday: !!day?.entries.length,
       mood: day?.mood ?? null,
       satMinutes: Math.round((sp?.sittings ?? []).filter((s) => s.day >= week).reduce((t, s) => t + s.seconds, 0) / 60),
-      paintings: pa?.paintings?.length,
       workouts: tr?.workouts?.filter((w) => w.day >= week).length,
       goal: tr?.settings?.weeklyGoal ?? 3,
     };
   }
   const db = supabase;
-  const [books, jday, sits, paints, works, goal] = await Promise.all([
+  const [books, jday, sits, works, goal] = await Promise.all([
     db.from('books').select('finished_on'),
     db.from('journal_days').select('entries,mood').eq('day', today).maybeSingle(),
     db.from('sittings').select('seconds').gte('day', week),
-    db.from('paintings').select('id', { count: 'exact', head: true }),
     db.from('workouts').select('id', { count: 'exact', head: true }).gte('day', week),
     db.from('training_settings').select('weekly_goal').maybeSingle(),
   ]);
@@ -65,7 +61,6 @@ async function glance(signedIn: boolean): Promise<Glance> {
     wroteToday: jday.error ? undefined : !!(jday.data as { entries: unknown[] } | null)?.entries?.length,
     mood: jday.error ? undefined : ((jday.data as { mood: number | null } | null)?.mood ?? null),
     satMinutes: sits.error ? undefined : Math.round((sits.data as { seconds: number }[]).reduce((t, s) => t + s.seconds, 0) / 60),
-    paintings: paints.error ? undefined : (paints.count ?? 0),
     workouts: works.error ? undefined : (works.count ?? 0),
     goal: goal.error ? undefined : ((goal.data as { weekly_goal: number } | null)?.weekly_goal ?? 3),
   };
@@ -91,13 +86,6 @@ const ICONS: Record<string, ReactNode> = {
   spirit: (
     <svg viewBox="0 0 48 48" {...ICON}>
       <path d="M38 17a16 16 0 1 0 1 13" strokeWidth="3" />
-    </svg>
-  ),
-  paint: (
-    <svg viewBox="0 0 48 48" {...ICON}>
-      <rect x="8" y="6" width="32" height="24" />
-      <path d="M12 26l8-9 6 6 4-4 6 7" />
-      <path d="M16 30l-5 13M32 30l5 13M24 30v10" />
     </svg>
   ),
   train: (
@@ -141,7 +129,6 @@ export default function HomeApp() {
       line: g.wroteToday === undefined ? undefined : [g.wroteToday ? 'Written today' : 'Nothing written today', g.mood ? MOODS[g.mood - 1] : ''].filter(Boolean).join(' · '),
     },
     { id: 'spirit', href: '/spirit/', name: 'Spirit', line: g.satMinutes === undefined ? undefined : `${g.satMinutes} min this week` },
-    { id: 'paint', href: '/paint/', name: 'The Gallery', line: g.paintings === undefined ? undefined : `${plural(g.paintings, 'painting')} on the wall` },
     { id: 'train', href: '/train/', name: 'Training', line: g.workouts === undefined ? undefined : `${g.workouts} of ${g.goal} workouts this week` },
   ];
 
@@ -155,7 +142,7 @@ export default function HomeApp() {
         <div className="dateline">
           <span>Vol. I</span>
           <span>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
-          <span>Five Sections</span>
+          <span>Four Sections</span>
         </div>
       </div>
       <nav className="app-cards" aria-label="Apps">

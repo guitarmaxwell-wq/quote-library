@@ -61,8 +61,6 @@ interface Saved {
   days: JournalDay[];
   books: JournalBook[];
   sittings?: DaySitting[];
-  /** Days paintings were finished in the Gallery (one entry per painting). */
-  paintedOn?: string[];
   /** Workouts from the Training log. */
   trained?: DayWorkout[];
 }
@@ -99,10 +97,6 @@ function localSittings(): DaySitting[] {
   return (readJson<{ sittings?: DaySitting[] }>('spirit:v1')?.sittings ?? []).map((s) => ({ day: s.day, seconds: s.seconds }));
 }
 
-function localPaintedOn(): string[] {
-  return (readJson<{ paintings?: { finishedOn: string | null }[] }>('paint:v1')?.paintings ?? []).flatMap((p) => (p.finishedOn ? [p.finishedOn] : []));
-}
-
 function localTrained(): DayWorkout[] {
   return (readJson<{ workouts?: DayWorkout[] }>('train:v1')?.workouts ?? []).map((w) => ({ day: w.day, startedAt: w.startedAt, endedAt: w.endedAt }));
 }
@@ -120,7 +114,6 @@ export function useJournal(userId: string | null) {
   const [days, setDays] = useState<Map<string, JournalDay>>(() => toMap(readJson<Saved>(key)?.days ?? []));
   const [books, setBooks] = useState<JournalBook[]>(() => (cloud ? (readJson<Saved>(key)?.books ?? []) : localBooks()));
   const [sittings, setSittings] = useState<DaySitting[]>(() => (cloud ? (readJson<Saved>(key)?.sittings ?? []) : localSittings()));
-  const [paintedOn, setPaintedOn] = useState<string[]>(() => (cloud ? (readJson<Saved>(key)?.paintedOn ?? []) : localPaintedOn()));
   const [trained, setTrained] = useState<DayWorkout[]>(() => (cloud ? (readJson<Saved>(key)?.trained ?? []) : localTrained()));
   const [state, setState] = useState<SyncState>(cloud ? 'loading' : 'local');
   const [loaded, setLoaded] = useState(!cloud || !!readJson<Saved>(key));
@@ -130,13 +123,12 @@ export function useJournal(userId: string | null) {
   daysRef.current = days;
 
   const remember = useCallback(
-    (nextDays: Map<string, JournalDay>, nextBooks?: JournalBook[], nextSittings?: DaySitting[], nextPainted?: string[], nextTrained?: DayWorkout[]) => {
+    (nextDays: Map<string, JournalDay>, nextBooks?: JournalBook[], nextSittings?: DaySitting[], nextTrained?: DayWorkout[]) => {
       const saved = readJson<Saved>(key);
       writeJson(key, {
         days: [...nextDays.values()],
         books: nextBooks ?? saved?.books ?? [],
         sittings: nextSittings ?? saved?.sittings ?? [],
-        paintedOn: nextPainted ?? saved?.paintedOn ?? [],
         trained: nextTrained ?? saved?.trained ?? [],
       });
     },
@@ -164,11 +156,10 @@ export function useJournal(userId: string | null) {
 
   const refresh = useCallback(async () => {
     if (!cloud) return;
-    const [dayRes, bookRes, sitRes, paintRes, trainRes] = await Promise.all([
+    const [dayRes, bookRes, sitRes, trainRes] = await Promise.all([
       cloud.from('journal_days').select('day,entries,mood,grateful,updated_at'),
       cloud.from('books').select('id,title,author,cover_url,finished_on,hidden'),
       cloud.from('sittings').select('day,seconds'),
-      cloud.from('paintings').select('finished_on').not('finished_on', 'is', null),
       cloud.from('workouts').select('day,started_at,ended_at'),
     ]);
     if (dayRes.error || bookRes.error) {
@@ -184,13 +175,11 @@ export function useJournal(userId: string | null) {
     // Sittings are a nicety: if they can't be fetched, keep the last copy rather than fail.
     const nextSittings = sitRes.error ? undefined : (sitRes.data as DaySitting[]);
     if (nextSittings) setSittings(nextSittings);
-    const nextPainted = paintRes.error ? undefined : (paintRes.data as { finished_on: string }[]).map((r) => r.finished_on);
-    if (nextPainted) setPaintedOn(nextPainted);
     const nextTrained = trainRes.error
       ? undefined
       : (trainRes.data as { day: string; started_at: string; ended_at: string }[]).map((r) => ({ day: r.day, startedAt: r.started_at, endedAt: r.ended_at }));
     if (nextTrained) setTrained(nextTrained);
-    remember(next, nextBooks, nextSittings, nextPainted, nextTrained);
+    remember(next, nextBooks, nextSittings, nextTrained);
     setLoaded(true);
     setState(pending.current.size ? 'saving' : 'saved');
     if (pending.current.size) void flush();
@@ -228,5 +217,5 @@ export function useJournal(userId: string | null) {
     [cloud, flush, remember],
   );
 
-  return { days, books, sittings, paintedOn, trained, state, loaded, saveDay, retry: flush };
+  return { days, books, sittings, trained, state, loaded, saveDay, retry: flush };
 }

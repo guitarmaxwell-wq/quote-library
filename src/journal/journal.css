@@ -137,5 +137,4 @@
 .jcal-sit { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink); box-sizing: border-box; }
 a.jact { text-decoration: none; }
 a.jact:hover svg { color: var(--accent); }
-.jcal-paint { width: 8px; height: 7px; border: 1.5px solid var(--ink); box-sizing: border-box; }
 .jcal-train { width: 9px; height: 3px; background: var(--ink); border-radius: 1px; }
