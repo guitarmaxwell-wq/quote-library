@@ -113,3 +113,47 @@ describe('picking files', () => {
     expect(second.unchanged).toBe(3);
   });
 });
+
+describe('re-importing a notebook page after fixing cut-off highlights', () => {
+  const page = (rows: [number, string][]) =>
+    `<h3 class="kp-notebook-metadata">Notes from Underground</h3><p class="a-color-secondary kp-notebook-metadata">Fyodor Dostoevsky</p>
+     <div id="kp-notebook-annotations">` +
+    rows
+      .map(
+        ([loc, t]) =>
+          `<div class="a-row a-spacing-base"><input type="hidden" id="kp-annotation-location" value="${loc}"><span id="annotationHighlightHeader">Yellow highlight | Location: ${loc}</span><div class="a-row kp-notebook-highlight"><span id="highlight">${t}</span></div></div>`,
+      )
+      .join('') +
+    `</div>`;
+  const cut = 'I am a sick man. I am a spiteful man. I am an unattractive man. I believe my liver is';
+  const full = cut + ' diseased. However, I know nothing at all about my disease.';
+  const cut2 = 'Man only likes to count his troubles; he does not';
+  const full2 = 'And why? Because ' + cut2 + ' calculate his happiness.';
+  const other = 'Suffering is the sole origin of consciousness.';
+  const opts = { now: '2026-12-15T00:00:00.000Z', newId: (() => { let i = 0; return () => `q${++i}`; })() };
+  const empty: Library = { books: [], quotes: [] };
+  const a = applyMerge(empty, mergeImport(empty, parseNotebookHtml(page([[40, cut], [300, cut2], [500, other]])), opts));
+  const fav: Library = { ...a, quotes: a.quotes.map((q) => (q.text === cut ? { ...q, favorite: true } : q)) };
+  // The second one was redone starting a little earlier, so its location moved back.
+  const m = mergeImport(fav, parseNotebookHtml(page([[40, full], [297, full2], [500, other]])), opts);
+  const b = applyMerge(fav, m);
+
+  it('fills in the missing endings instead of adding new quotes', () => {
+    expect(m.inserts).toHaveLength(0);
+    expect(m.updates).toHaveLength(2);
+    expect(m.unchanged).toBe(1);
+    expect(b.quotes.map((q) => q.text)).toEqual([full, full2, other]);
+  });
+
+  it('keeps the same quotes, with my favourites, and re-tags the longer text', () => {
+    expect(b.quotes.map((q) => q.id)).toEqual(a.quotes.map((q) => q.id));
+    expect(b.quotes[0]).toMatchObject({ favorite: true, autoSubjects: null });
+    expect(b.quotes[1].locationStart).toBe(297);
+  });
+
+  it('importing the old cut-off page again does not shorten them back', () => {
+    const again = mergeImport(b, parseNotebookHtml(page([[40, cut], [300, cut2], [500, other]])), opts);
+    expect(again.updates).toHaveLength(0);
+    expect(again.inserts).toHaveLength(0);
+  });
+});

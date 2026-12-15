@@ -1,6 +1,6 @@
 import { splitAuthors } from './authors';
 import { reanchorMarks } from './marks';
-import { dateValue, sameHighlight } from './similarity';
+import { dateValue, normalizeText, sameHighlight } from './similarity';
 import type { Book, Library, ParseResult, ParsedQuote, Quote } from './types';
 
 export interface QuoteUpdate {
@@ -33,12 +33,24 @@ function pickBest(candidates: Quote[], p: ParsedQuote): Quote {
   )[0];
 }
 
+/**
+ * Is `next` the same passage carried on further: all of `prev`'s words, and more?
+ * (A highlight cut off at the end of a page, then dragged on to the next one.)
+ */
+export function extendsText(prev: string, next: string): boolean {
+  const a = normalizeText(prev);
+  const b = normalizeText(next);
+  return !!a && b.length > a.length && b.includes(a);
+}
+
 /** What should change on an existing quote, given a newly parsed version of it. */
 function diff(q: Quote, p: ParsedQuote): Partial<Quote> {
   const changes: Partial<Quote> = {};
 
-  // The Kindle text/location only replaces ours if the incoming highlight is newer.
-  if (dateValue(p.highlightedAt) > dateValue(q.highlightedAt)) {
+  // The Kindle text/location replaces ours if the incoming highlight is newer, or if it is the
+  // same passage made longer: the notebook page has no dates, so "newer" can't always be told.
+  const newer = dateValue(p.highlightedAt) > dateValue(q.highlightedAt);
+  if (newer || extendsText(q.text, p.text)) {
     if (p.text !== q.text) {
       changes.text = p.text;
       // Re-tag the longer/edited passage.
@@ -51,7 +63,7 @@ function diff(q: Quote, p: ParsedQuote): Partial<Quote> {
     if (p.page !== q.page) changes.page = p.page;
     if (p.locationStart !== q.locationStart) changes.locationStart = p.locationStart;
     if (p.locationEnd !== q.locationEnd) changes.locationEnd = p.locationEnd;
-    changes.highlightedAt = p.highlightedAt;
+    if (newer) changes.highlightedAt = p.highlightedAt;
   }
 
   // A new or edited Kindle note refreshes title/subjects, unless I edited them in the app.

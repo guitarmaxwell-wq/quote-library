@@ -26,6 +26,14 @@ export function textsSimilar(a: string, b: string): boolean {
   return inter / (wa.size + wb.size - inter) >= 0.8;
 }
 
+/** One passage holds all of the other (at least a short sentence of it): a highlight redone longer. */
+export function oneContainsOther(a: string, b: string): boolean {
+  const x = normalizeText(a);
+  const y = normalizeText(b);
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return short.length >= 20 && long.includes(short);
+}
+
 export interface Locatable {
   text: string;
   page: string | null;
@@ -42,10 +50,10 @@ export function rangesOverlap(a: Locatable, b: Locatable): boolean {
 
 /**
  * Are these two highlights (assumed to be in the same book) versions of the same passage?
- * Both have locations → overlapping ranges. Otherwise → same page (if both known) and similar text.
+ * Both have locations → overlapping ranges, or one text holding the other. Otherwise → same page (if both known) and similar text.
  */
 export function sameHighlight(a: Locatable, b: Locatable): boolean {
-  if (a.locationStart != null && b.locationStart != null) return rangesOverlap(a, b);
+  if (a.locationStart != null && b.locationStart != null) return rangesOverlap(a, b) || oneContainsOther(a.text, b.text);
   if (a.page != null && b.page != null && a.page !== b.page) return false;
   return textsSimilar(a.text, b.text);
 }
