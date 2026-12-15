@@ -1,7 +1,7 @@
 import { addDays, dateOf, dayOf } from '../journal/days';
 import { navigate } from '../lib/router';
-import { STATION_ART } from './art';
-import { STATIONS, clock, inWeek, minutesOf, stationsUsed, streak, weekDays, weekStart, type TrainingSettings, type Workout } from './training';
+import { pictureArt } from './pictures';
+import { TYPES, clock, inWeek, minutesOf, streak, typesUsed, weekDays, weekStart, workoutTitle, type TrainingSettings, type Workout } from './training';
 
 interface Props {
   start: string;
@@ -15,11 +15,11 @@ interface Props {
 
 const fmt = (day: string, opts: Intl.DateTimeFormatOptions) => dateOf(day).toLocaleDateString('en-US', opts);
 
-/** One week at the gym: what I mean to use, ticked off as I use it, and the days I trained. */
+/** One week: the kinds of workout I mean to do, ticked off as I do them, and the days I trained. */
 export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onRest }: Props) {
   const thisWeek = weekStart(dayOf());
   const week = inWeek(workouts, start);
-  const used = stationsUsed(week, settings);
+  const used = typesUsed(week, settings);
   const plan = settings.plans[start] ?? [];
   const editable = start >= thisWeek;
   const goal = settings.weeklyGoal;
@@ -50,8 +50,8 @@ export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onR
         {run > 1 && <span className="gw-streak">{run} weeks running</span>}
       </div>
 
-      <div className="gym" role="group" aria-label="The gym">
-        {STATIONS.map((s) => {
+      <div className="gym" role="group" aria-label="This week's workouts">
+        {TYPES.map((s) => {
           const planned = plan.includes(s.id);
           const done = used.has(s.id);
           const state = done ? 'done' : planned ? 'planned' : 'idle';
@@ -66,7 +66,7 @@ export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onR
               onClick={() => onPlan(start, planned ? plan.filter((x) => x !== s.id) : [...plan, s.id])}
             >
               <svg viewBox="0 0 120 90" className="station-art" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                {STATION_ART[s.id]}
+                {pictureArt(s.picture)}
               </svg>
               <span className="station-foot">
                 {(planned || done) && <span className="station-box" aria-hidden>{done ? '✓' : ''}</span>}
@@ -88,7 +88,7 @@ export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onR
               <span className="gw-what">
                 {list.map((w) => (
                   <button key={w.id} className="link" onClick={() => navigate(`/w/${w.id}`)}>
-                    {w.name || 'Workout'} · {minutesOf(w)} min
+                    {workoutTitle(w, settings)} · {minutesOf(w)} min
                   </button>
                 ))}
               </span>

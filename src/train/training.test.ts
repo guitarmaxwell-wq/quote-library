@@ -6,6 +6,8 @@ import {
   logWorkout,
   moveToDay,
   personalBests,
+  typesUsed,
+  workoutTitle,
   prefill,
   records,
   setScore,
@@ -134,5 +136,16 @@ describe('training', () => {
     expect(bests[1]).toEqual([{ set: 0, label: 'Fastest pace' }]);
     expect(bests[2]).toEqual([]); // first time: nothing to beat
     expect(personalBests([...log, next], log[0], DEFAULT_SETTINGS)[0]).toEqual([]);
+  });
+  it('names a workout by what was done, and ticks off the kinds of workout', () => {
+    const ent = (...ids: string[]) => ids.map((exerciseId) => ({ exerciseId, sets: [{ reps: 5, done: true }] }));
+    expect(workoutTitle(w('a', '2026-12-15', ent('run')), DEFAULT_SETTINGS)).toBe('Run');
+    expect(workoutTitle(w('a', '2026-12-15', ent('treadmill-run')), DEFAULT_SETTINGS)).toBe('Treadmill run');
+    expect(workoutTitle(w('a', '2026-12-15', ent('leg-press', 'leg-curl', 'crunch')), DEFAULT_SETTINGS)).toBe('Legs + Abs');
+    expect(workoutTitle(w('a', '2026-12-15', ent('lat-pulldown', 'preacher-curl-machine')), DEFAULT_SETTINGS)).toBe('Back and bis');
+    expect(workoutTitle(w('a', '2026-12-15', ent('chest-press-machine', 'lateral-raise')), DEFAULT_SETTINGS)).toBe('Chest');
+    expect(workoutTitle({ ...w('a', '2026-12-15', ent('run')), name: 'Long run' }, DEFAULT_SETTINGS)).toBe('Long run');
+    expect(workoutTitle(w('a', '2026-12-15', []), DEFAULT_SETTINGS)).toBe('Workout');
+    expect([...typesUsed([w('a', '2026-12-15', ent('run', 'leg-extension', 'yoga'))], DEFAULT_SETTINGS)].sort()).toEqual(['legs', 'run']);
   });
 });

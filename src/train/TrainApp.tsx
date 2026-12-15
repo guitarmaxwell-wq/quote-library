@@ -17,6 +17,7 @@ import {
   minutesOf,
   personalBests,
   routineFrom,
+  workoutTitle,
   setText,
   startWorkout,
   stationName,
@@ -212,7 +213,7 @@ function Today({ workouts, settings, onStart, onLog }: { workouts: Workout[]; se
               <li key={w.id}>
                 <button className="recent-row" onClick={() => navigate(`/w/${w.id}`)}>
                   <span className="recent-day">{dateLabel(w.day)}</span>
-                  <span className="recent-name">{w.name || w.entries.map((e) => exerciseOf(e.exerciseId, settings).name).join(', ')}</span>
+                  <span className="recent-name">{workoutTitle(w, settings)}</span>
                   <span className="recent-min">
                     {personalBests(workouts, w, settings).some((b) => b.length) && <span className="pb-star" aria-label="Personal best">★ </span>}
                     {minutesOf(w)} min
@@ -253,7 +254,7 @@ function WorkoutView({ workout: w, workouts, settings, busy, onEdit, onNotes, on
       <button className="link back" onClick={() => history.back()}>
         ‹ Back
       </button>
-      <h1 className="page-title">{w.name || 'Workout'}</h1>
+      <h1 className="page-title">{workoutTitle(w, settings)}</h1>
       <p className="wview-meta">
         {longDate(w.day)} · {minutesOf(w)} min
       </p>

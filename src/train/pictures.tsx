@@ -699,3 +699,6 @@ export function ExercisePicture({ exercise, className }: { exercise: Exercise; c
 }
 
 export const hasOwnPicture = (id: string) => id in PICS;
+
+/** An exercise's drawing on its own, to draw in another frame (a kind of workout on the week). */
+export const pictureArt = (id: string): ReactNode => PICS[id];

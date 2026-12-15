@@ -180,6 +180,83 @@ export function exerciseOf(id: string, s: TrainingSettings): Exercise {
   return allExercises(s).find((e) => e.id === id) ?? { id, name: id, kind: 'weight', station: 'rack' };
 }
 
+/** The kinds of workout I do, for planning the week and naming each day. `picture` is an exercise that shows it. */
+export interface WorkoutType {
+  id: string;
+  name: string;
+  picture: string;
+}
+export const TYPES: WorkoutType[] = [
+  { id: 'treadmill', name: 'Treadmill', picture: 'treadmill-run' },
+  { id: 'outdoor', name: 'Outdoor', picture: 'walk' },
+  { id: 'run', name: 'Run', picture: 'run' },
+  { id: 'bike', name: 'Bike', picture: 'bike-ride' },
+  { id: 'rower', name: 'Rower', picture: 'row' },
+  { id: 'abs', name: 'Abs', picture: 'crunch' },
+  { id: 'legs', name: 'Legs', picture: 'back-squat' },
+  { id: 'chest', name: 'Chest', picture: 'bench-press' },
+  { id: 'back', name: 'Back and bis', picture: 'lat-pulldown' },
+  { id: 'sport', name: 'Sport', picture: 'sport' },
+  { id: 'hike', name: 'Hike', picture: 'hike' },
+];
+
+const groups: Record<string, string[]> = {
+  treadmill: ['treadmill-run', 'incline-walk'],
+  outdoor: ['walk', 'swim', 'climbing'],
+  run: ['run'],
+  bike: ['bike-ride', 'cycle'],
+  rower: ['row'],
+  abs: ['sit-up', 'crunch', 'plank', 'side-plank', 'hanging-leg-raise', 'ab-crunch-machine', 'mountain-climber', 'turkish-getup'],
+  legs: [
+    'back-squat', 'front-squat', 'deadlift', 'romanian-deadlift', 'hip-thrust', 'goblet-squat', 'lunge', 'split-squat', 'step-up',
+    'leg-press', 'hack-squat', 'leg-extension', 'leg-curl', 'calf-raise-machine', 'hip-abduction', 'hip-adduction', 'glute-bridge', 'kb-swing',
+  ],
+  // Chest day: pushing, so shoulders and triceps too.
+  chest: [
+    'bench-press', 'incline-bench', 'db-bench', 'db-incline', 'db-fly', 'cable-fly', 'chest-press-machine', 'pec-deck', 'push-up', 'dip',
+    'overhead-press', 'db-shoulder-press', 'arnold-press', 'shoulder-press-machine', 'lateral-raise', 'cable-lateral',
+    'skull-crusher', 'triceps-pushdown', 'overhead-triceps', 'triceps-machine',
+  ],
+  back: [
+    'barbell-row', 'db-row', 'lat-pulldown', 'cable-row', 'vertical-row', 'face-pull', 'rear-delt-fly', 'rear-delt-machine', 'shrug',
+    'pull-up', 'chin-up', 'assisted-pull-up', 'dead-hang', 'db-curl', 'hammer-curl', 'cable-curl', 'preacher-curl-machine',
+  ],
+  sport: ['sport'],
+  hike: ['hike'],
+};
+const TYPE_OF = new Map(Object.entries(groups).flatMap(([t, ids]) => ids.map((id) => [id, t] as const)));
+/** My own exercises fall in by where they're done. */
+const BY_STATION: Record<string, string> = { treadmill: 'treadmill', bike: 'bike', rower: 'rower', outdoors: 'outdoor' };
+
+/** Which kind of workout an exercise belongs to, if any (yoga, say, belongs to none). */
+export function typeOf(e: Exercise): string | undefined {
+  return TYPE_OF.get(e.id) ?? (EXERCISES.some((x) => x.id === e.id) ? undefined : BY_STATION[e.station]);
+}
+
+/** The kinds of workout a set of workouts covered. */
+export function typesUsed(workouts: Workout[], s: TrainingSettings): Set<string> {
+  const out = new Set<string>();
+  for (const w of workouts)
+    for (const e of w.entries) {
+      const t = typeOf(exerciseOf(e.exerciseId, s));
+      if (t && e.sets.length) out.add(t);
+    }
+  return out;
+}
+
+/** What a workout was, in a word or two: its own name, or else "Run", "Legs + Abs", "Chest". */
+export function workoutTitle(w: { name: string; entries: Entry[] }, s: TrainingSettings): string {
+  if (w.name.trim()) return w.name.trim();
+  const parts: string[] = [];
+  for (const e of w.entries) {
+    const ex = exerciseOf(e.exerciseId, s);
+    const t = typeOf(ex);
+    const label = isActivity(ex) || !t ? ex.name : TYPES.find((x) => x.id === t)!.name;
+    if (!parts.includes(label)) parts.push(label);
+  }
+  return parts.join(' + ') || 'Workout';
+}
+
 const newestFirst = (a: Workout, b: Workout) => b.startedAt.localeCompare(a.startedAt);
 
 /** The Monday a day's week starts on. */
