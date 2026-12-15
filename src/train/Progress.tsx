@@ -1,7 +1,7 @@
 import { dateOf, longDate } from '../journal/days';
 import { ExercisePicture } from './pictures';
 import { navigate } from '../lib/router';
-import { SCORE_LABEL, clock, exerciseOf, history, isActivity, records, setScore, setText, stationName, type Exercise, type Kind, type SetEntry, type TrainingSettings, type Workout } from './training';
+import { SCORE_LABEL, clock, exerciseOf, history, isActivity, minutesOf, paceOf, records, setScore, setText, stationName, type Exercise, type Kind, type SetEntry, type TrainingSettings, type Workout } from './training';
 
 const short = (day: string) => dateOf(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -12,10 +12,14 @@ function scoreText(v: number, kind: Kind, unit: 'lb' | 'kg') {
   return `${v} ${v === 1 ? 'rep' : 'reps'}`;
 }
 
-/** The last session in a few words: a run's distance, time and pace; for sets, how many and the best. */
+/** The last session in a few words (its time is on the right): a run's distance and pace; for sets, how many and the best. */
 function lastText(sets: SetEntry[], ex: Exercise, unit: 'lb' | 'kg') {
   if (!sets.length) return '';
-  if (isActivity(ex)) return setText(sets[0], ex.kind, unit, true);
+  if (isActivity(ex)) {
+    const dist = unit === 'lb' ? 'mi' : 'km';
+    const x = sets[0];
+    return [x.distance ? `${x.distance} ${dist}` : '', paceOf(x) ? `${clock(paceOf(x)!)} /${dist}` : ''].filter(Boolean).join(' · ');
+  }
   const top = sets.reduce((a, b) => (setScore(b, ex.kind) > setScore(a, ex.kind) ? b : a));
   const best = setText(top, ex.kind, unit) + (ex.kind === 'weight' && top.weight ? ` ${unit}` : ex.kind === 'reps' ? ' reps' : '');
   return sets.length === 1 ? best : `${sets.length} sets, best ${best}`;
@@ -31,16 +35,19 @@ export function ProgressList({ workouts, settings }: { workouts: Workout[]; sett
       {[...seen].map(([id, day]) => {
         const ex = exerciseOf(id, settings);
         const h = history(workouts, ex);
-        const top = Math.max(...h.map((x) => x.score));
+        const last = h[h.length - 1];
+        // How long the last session took: the activity's own time, or for sets, the workout's.
+        const w = workouts.find((x) => x.id === last?.workoutId);
+        const secs = isActivity(ex) ? last?.sets[0]?.seconds : undefined;
+        const time = secs ? clock(secs) : w && !isActivity(ex) ? `${minutesOf(w)} min` : '';
+        const sub = lastText(last?.sets ?? [], ex, settings.unit);
         return (
           <li key={id}>
             <button className="prog-row" onClick={() => navigate(`/ex/${id}`)}>
               <span className="prog-name">{ex.name}</span>
               <Spark values={h.map((x) => x.score)} />
-              <span className="prog-best">{top > 0 ? scoreText(top, ex.kind, settings.unit) : ''}</span>
-              <span className="prog-meta">
-                {short(day)} · {lastText(h[h.length - 1]?.sets ?? [], ex, settings.unit)}
-              </span>
+              <span className="prog-best">{time}</span>
+              <span className="prog-meta">{[short(day), sub].filter(Boolean).join(' · ')}</span>
             </button>
           </li>
         );
