@@ -12,7 +12,9 @@ import {
   exerciseOf,
   finishWorkout,
   inWeek,
+  logWorkout,
   minutesOf,
+  personalBests,
   routineFrom,
   setText,
   startWorkout,
@@ -22,7 +24,7 @@ import {
   type TrainingSettings,
   type Workout,
 } from './training';
-import { WorkoutEditor } from './Workout';
+import { BestMarks, WorkoutEditor } from './Workout';
 
 /** Signed in (or no account configured): the training log. Signed out: the sign-in page. */
 export default function TrainApp() {
@@ -46,6 +48,7 @@ function Log({ userId }: { userId: string | null }) {
     page = w ? (
       <WorkoutView
         workout={w}
+        workouts={workouts}
         settings={settings}
         busy={!!running}
         onEdit={() => {
@@ -136,7 +139,7 @@ function Log({ userId }: { userId: string | null }) {
             onNewExercise={(e) => saveSettings((s) => ({ exercises: [...s.exercises, e] }))}
           />
         ) : (
-          <Today workouts={workouts} settings={settings} onStart={(r) => setRunning(startWorkout(workouts, r))} />
+          <Today workouts={workouts} settings={settings} onStart={(r) => setRunning(startWorkout(workouts, r))} onLog={() => setRunning(logWorkout())} />
         )}
       </>
     );
@@ -177,7 +180,7 @@ function Log({ userId }: { userId: string | null }) {
 }
 
 /** Start a workout from a routine or from nothing; below, the latest workouts. */
-function Today({ workouts, settings, onStart }: { workouts: Workout[]; settings: TrainingSettings; onStart: (r?: Routine) => void }) {
+function Today({ workouts, settings, onStart, onLog }: { workouts: Workout[]; settings: TrainingSettings; onStart: (r?: Routine) => void; onLog: () => void }) {
   return (
     <div className="today">
       <div className="routines">
@@ -195,6 +198,9 @@ function Today({ workouts, settings, onStart }: { workouts: Workout[]; settings:
         <button className="button" onClick={() => onStart()}>
           {settings.routines.length ? 'Empty workout' : 'Start a workout'}
         </button>
+        <button className="button secondary" onClick={onLog}>
+          Log a workout
+        </button>
       </div>
 
       {workouts.length > 0 && (
@@ -206,7 +212,10 @@ function Today({ workouts, settings, onStart }: { workouts: Workout[]; settings:
                 <button className="recent-row" onClick={() => navigate(`/w/${w.id}`)}>
                   <span className="recent-day">{dateLabel(w.day)}</span>
                   <span className="recent-name">{w.name || w.entries.map((e) => exerciseOf(e.exerciseId, settings).name).join(', ')}</span>
-                  <span className="recent-min">{minutesOf(w)} min</span>
+                  <span className="recent-min">
+                    {personalBests(workouts, w, settings).some((b) => b.length) && <span className="pb-star" aria-label="Personal best">★ </span>}
+                    {minutesOf(w)} min
+                  </span>
                 </button>
               </li>
             ))}
@@ -222,6 +231,7 @@ const dateLabel = (day: string) =>
 
 interface ViewProps {
   workout: Workout;
+  workouts: Workout[];
   settings: TrainingSettings;
   /** Another workout is in progress, so this one can't be opened for editing. */
   busy: boolean;
@@ -232,7 +242,8 @@ interface ViewProps {
 }
 
 /** A finished workout: every set, notes, and making it a routine. */
-function WorkoutView({ workout: w, settings, busy, onEdit, onNotes, onRoutine, onDelete }: ViewProps) {
+function WorkoutView({ workout: w, workouts, settings, busy, onEdit, onNotes, onRoutine, onDelete }: ViewProps) {
+  const bests = personalBests(workouts, w, settings);
   const [notes, setNotes] = useState(w.notes);
   const [naming, setNaming] = useState<string | null>(null);
   const saved = settings.routines.some((r) => r.name === (naming ?? w.name) && w.name);
@@ -255,12 +266,14 @@ function WorkoutView({ workout: w, settings, busy, onEdit, onNotes, onRoutine, o
             <span className="wview-station">{stationName(ex.station)}</span>
             <ol className="wview-sets">
               {e.sets.map((s, k) => (
-                <li key={k}>
-                  {setText(s, ex.kind, settings.unit)}
+                <li key={k} className={bests[i]?.some((b) => b.set === k) ? 'is-pb' : undefined}>
+                  {setText(s, ex.kind, settings.unit, true)}
                   {ex.kind === 'weight' && s.weight ? <span className="unit"> {settings.unit}</span> : null}
+                  {bests[i]?.some((b) => b.set === k) && <span className="pb-star"> ★</span>}
                 </li>
               ))}
             </ol>
+            <BestMarks bests={(bests[i] ?? []).map((b) => ({ label: b.set === undefined ? b.label : `${b.label}: ${setText(e.sets[b.set], ex.kind, settings.unit)}${ex.kind === 'weight' && e.sets[b.set].weight ? ` ${settings.unit}` : ''}` }))} />
           </section>
         );
       })}

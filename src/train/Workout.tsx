@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { dayOf } from '../journal/days';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { strike } from '../spirit/bell';
 import { ExercisePicture } from './pictures';
@@ -7,9 +8,15 @@ import {
   allExercises,
   clock,
   exerciseOf,
+  filledIn,
   lastSets,
+  loggedSeconds,
+  moveToDay,
+  paceOf,
+  personalBests,
   prefill,
   setText,
+  setsThatCount,
   stationName,
   type Exercise,
   type Kind,
@@ -40,7 +47,8 @@ function stopDing() {
 export function WorkoutEditor({ running: r, workouts, settings, onChange, onFinish, onDiscard, onNewExercise }: Props) {
   const [picking, setPicking] = useState(r.entries.length === 0);
   const now = useNow(!r.editing);
-  const doneSets = r.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
+  const canSave = setsThatCount(r).length > 0 && (!r.logged || !!loggedSeconds(r));
+  const bests = useMemo(() => personalBests(workouts, r, settings, r.logged ? filledIn : (x) => x.done), [workouts, r, settings]);
 
   const setEntry = (i: number, sets: SetEntry[], rest = r.rest?.entry === i ? undefined : r.rest) =>
     onChange({ ...r, entries: r.entries.map((e, k) => (k === i ? { ...e, sets } : e)), rest });
@@ -68,11 +76,30 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
   }, [now, r, onChange]);
 
   return (
-    <div className="wk">
+    <div className={r.logged ? 'wk logging' : 'wk'}>
       <div className="wk-head">
         <input className="wk-name" value={r.name} placeholder="Workout" aria-label="Workout name" onChange={(e) => onChange({ ...r, name: e.target.value })} />
         {!r.editing && <span className="wk-clock">{clock((now - Date.parse(r.startedAt)) / 1000)}</span>}
       </div>
+      {r.editing && (
+        <div className="wk-when">
+          <label className="wk-when-field">
+            <span>Date</span>
+            <input
+              type="date"
+              value={r.day ?? dayOf(new Date(r.startedAt))}
+              max={dayOf()}
+              onChange={(e) => e.target.value && onChange(moveToDay(r, e.target.value))}
+            />
+          </label>
+          {r.logged && (
+            <label className="wk-when-field">
+              <span>Total time</span>
+              <TimeInput label="Total time" seconds={r.seconds} placeholder={loggedSeconds({ ...r, seconds: undefined }) ? clock(loggedSeconds({ ...r, seconds: undefined })!) : 'h:mm:ss'} onChange={(v) => onChange({ ...r, seconds: v })} />
+            </label>
+          )}
+        </div>
+      )}
 
       {r.entries.map((e, i) => {
         const ex = exerciseOf(e.exerciseId, settings);
@@ -99,7 +126,7 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
                 <span>Set</span>
                 <span>Last</span>
                 <SetLabels kind={ex.kind} unit={settings.unit} />
-                <span aria-hidden>✓</span>
+                {!r.logged && <span aria-hidden>✓</span>}
               </div>
               {e.sets.map((s, k) => (
                 <Fragment key={k}>
@@ -108,6 +135,7 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
                   set={s}
                   kind={ex.kind}
                   last={last[k] ? setText(last[k], ex.kind, settings.unit) : ''}
+                  check={!r.logged}
                   onChange={(next) => {
                     // Ticking a set off carries its numbers down to the empty sets after it.
                     const { done: _d, ...nums } = next;
@@ -121,8 +149,10 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
                   onRemove={e.sets.length > 1 ? () => setEntry(i, e.sets.filter((_, j) => j !== k)) : undefined}
                 />
                 {r.rest?.entry === i && r.rest.set === k && <RestBar rest={r.rest} now={now} onSkip={endRest} />}
+                <BestMarks bests={(bests[i] ?? []).filter((b) => b.set === k)} />
                 </Fragment>
               ))}
+              <BestMarks bests={(bests[i] ?? []).filter((b) => b.set === undefined)} />
             </div>
             <button
               className="link wk-addset"
@@ -159,7 +189,7 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
       )}
 
       <div className="wk-foot">
-        <button className="button" disabled={!doneSets} onClick={() => (stopDing(), onFinish())}>
+        <button className="button" disabled={!canSave} onClick={() => (stopDing(), onFinish())}>
           {r.editing ? 'Save' : 'Finish'}
         </button>
         <ConfirmButton
@@ -172,6 +202,11 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
       </div>
     </div>
   );
+}
+
+/** Personal bests a set (or a whole exercise) just made. */
+export function BestMarks({ bests }: { bests: { label: string }[] }) {
+  return bests.length ? <div className="pb-marks">{bests.map((b) => <span key={b.label} className="pb">★ {b.label}</span>)}</div> : null;
 }
 
 /** The rest after a set: a bar running down to the next one. Tap it to skip the rest. */
@@ -216,6 +251,7 @@ function SetLabels({ kind, unit }: { kind: Kind; unit: 'lb' | 'kg' }) {
         <>
           <span>{unit === 'lb' ? 'mi' : 'km'}</span>
           <span>Time</span>
+          <span>Pace</span>
         </>
       );
   }
@@ -226,11 +262,13 @@ interface RowProps {
   set: SetEntry;
   kind: Kind;
   last: string;
+  /** Show the box to tick the set off. */
+  check: boolean;
   onChange: (s: SetEntry) => void;
   onRemove?: () => void;
 }
 
-function SetRow({ n, set, kind, last, onChange, onRemove }: RowProps) {
+function SetRow({ n, set, kind, last, check, onChange, onRemove }: RowProps) {
   const field = (k: 'reps' | 'weight' | 'distance', label: string) => (
     <NumInput label={`Set ${n} ${label}`} value={set[k]} decimal={k !== 'reps'} onChange={(v) => onChange({ ...set, [k]: v })} />
   );
@@ -259,12 +297,24 @@ function SetRow({ n, set, kind, last, onChange, onRemove }: RowProps) {
         <>
           {field('distance', 'distance')}
           {time}
+          <TimeInput
+            label={`Set ${n} pace`}
+            seconds={paceOf(set)}
+            onChange={(p) => {
+              // A pace sets the time for the distance (or the distance for the time).
+              if (!p) return;
+              if (set.distance) onChange({ ...set, seconds: Math.round(p * set.distance) });
+              else if (set.seconds) onChange({ ...set, distance: Math.round((set.seconds / p) * 100) / 100 });
+            }}
+          />
         </>
       )}
-      <label className="wk-check">
-        <input type="checkbox" checked={set.done} aria-label={`Set ${n} done`} onChange={(e) => onChange({ ...set, done: e.target.checked })} />
-        <span aria-hidden />
-      </label>
+      {check && (
+        <label className="wk-check">
+          <input type="checkbox" checked={set.done} aria-label={`Set ${n} done`} onChange={(e) => onChange({ ...set, done: e.target.checked })} />
+          <span aria-hidden />
+        </label>
+      )}
     </div>
   );
 }
@@ -300,7 +350,7 @@ export function parseTime(s: string): number | undefined {
   return Math.round(parts.reduce((t, p) => t * 60 + p, 0));
 }
 
-function TimeInput({ label, seconds, onChange }: { label: string; seconds?: number; onChange: (v?: number) => void }) {
+function TimeInput({ label, seconds, placeholder = 'm:ss', onChange }: { label: string; seconds?: number; placeholder?: string; onChange: (v?: number) => void }) {
   const [text, setText] = useState(seconds === undefined ? '' : clock(seconds));
   useEffect(() => {
     if (parseTime(text) !== seconds) setText(seconds === undefined ? '' : clock(seconds));
@@ -310,7 +360,7 @@ function TimeInput({ label, seconds, onChange }: { label: string; seconds?: numb
     <input
       className="wk-in"
       inputMode="decimal"
-      placeholder="m:ss"
+      placeholder={placeholder}
       aria-label={label}
       value={text}
       onFocus={(e) => e.target.select()}

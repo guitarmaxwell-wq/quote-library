@@ -164,6 +164,10 @@ export interface Running {
   notes?: string;
   /** The rest after a set: which set, and when it ends. */
   rest?: { entry: number; set: number; seconds: number; endsAt: number };
+  /** Logged after the fact rather than timed as it happens: no ticking off, and its length is typed in. */
+  logged?: boolean;
+  /** How long a logged workout took, in seconds. */
+  seconds?: number;
 }
 
 export const allExercises = (s: TrainingSettings) => [...EXERCISES, ...s.exercises];
@@ -229,15 +233,40 @@ export function startWorkout(workouts: Workout[], routine?: Routine, now = new D
   };
 }
 
-/** Finishes a workout: only sets ticked off are kept, and exercises with none are dropped. */
+/** A workout done earlier, to be written down now: today, with nothing in it yet. */
+export function logWorkout(now = new Date()): Running {
+  return { id: crypto.randomUUID(), startedAt: now.toISOString(), day: dayOf(now), name: '', entries: [], editing: true, logged: true };
+}
+
+/** A set with any number filled in. */
+export const filledIn = (x: SetEntry) => x.reps !== undefined || x.weight !== undefined || x.distance !== undefined || x.seconds !== undefined;
+
+/** The sets that count: ticked off, or for a logged workout, filled in. */
+export const setsThatCount = (r: Running) => r.entries.flatMap((e) => e.sets.filter((x) => (r.logged ? filledIn(x) : x.done)));
+
+/** A logged workout's length: as typed, or else the time of its timed sets added up. */
+export const loggedSeconds = (r: Running) => r.seconds ?? (setsThatCount(r).reduce((t, x) => t + (x.seconds ?? 0), 0) || undefined);
+
+/** Moves a workout to another day, keeping its time of day and length. */
+export function moveToDay(r: Running, day: string): Running {
+  const start = new Date(r.startedAt);
+  const moved = dateOf(day);
+  moved.setHours(start.getHours(), start.getMinutes(), start.getSeconds(), start.getMilliseconds());
+  const shift = moved.getTime() - start.getTime();
+  return { ...r, day, startedAt: moved.toISOString(), endedAt: r.endedAt ? new Date(Date.parse(r.endedAt) + shift).toISOString() : undefined };
+}
+
+/** Finishes a workout: only sets that count are kept, and exercises with none are dropped. */
 export function finishWorkout(r: Running, now = new Date()): Workout {
+  const keep = (x: SetEntry) => (r.logged ? filledIn(x) : x.done);
+  const endedAt = r.logged ? new Date(Date.parse(r.startedAt) + (loggedSeconds(r) ?? 0) * 1000).toISOString() : (r.endedAt ?? now.toISOString());
   return {
     id: r.id,
     day: r.day ?? dayOf(new Date(r.startedAt)),
     startedAt: r.startedAt,
-    endedAt: r.endedAt ?? now.toISOString(),
+    endedAt,
     name: r.name.trim(),
-    entries: r.entries.map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) })).filter((e) => e.sets.length),
+    entries: r.entries.map((e) => ({ ...e, sets: e.sets.filter(keep).map((x) => ({ ...x, done: true })) })).filter((e) => e.sets.length),
     notes: r.notes ?? '',
   };
 }
@@ -306,6 +335,75 @@ export function records(workouts: Workout[], exercise: Exercise): { label: strin
   }
 }
 
+/** Seconds per mile (or kilometre), from distance and time. */
+export const paceOf = (x: SetEntry) => (x.distance && x.seconds ? Math.round(x.seconds / x.distance) : undefined);
+
+/** A personal best: which set set it (none for a whole exercise, like most volume) and what kind. */
+export interface Best {
+  set?: number;
+  label: string;
+}
+
+/**
+ * Personal bests in a workout, for each of its exercises, against every workout before it.
+ * An exercise done for the first time has none: there's nothing yet to beat.
+ */
+export function personalBests(
+  workouts: Workout[],
+  w: { id: string; startedAt: string; entries: Entry[] },
+  s: TrainingSettings,
+  counts: (x: SetEntry) => boolean = (x) => x.done,
+): Best[][] {
+  const before = workouts.filter((x) => x.id !== w.id && x.startedAt < w.startedAt);
+  return w.entries.map((e) => {
+    const ex = exerciseOf(e.exerciseId, s);
+    const sets = e.sets.map((x, i) => ({ x, i })).filter((a) => counts(a.x));
+    const earlier = before.map((b) => b.entries.filter((y) => y.exerciseId === e.exerciseId).flatMap((y) => y.sets)).filter((l) => l.length);
+    const past = earlier.flat();
+    if (!sets.length || !past.length) return [];
+    const out: Best[] = [];
+    /** The first set with the most (or least) of something, if it beats everything before. */
+    const beat = (label: string, f: (x: SetEntry) => number | undefined, lower = false) => {
+      const better = (a: number, b: number) => (lower ? a < b : a > b);
+      let top: { v: number; i: number } | null = null;
+      for (const a of sets) {
+        const v = f(a.x);
+        if (v && (!top || better(v, top.v))) top = { v, i: a.i };
+      }
+      const prev = past.map(f).filter((v): v is number => !!v);
+      if (top && prev.length && prev.every((p) => better(top!.v, p))) out.push({ set: top.i, label });
+    };
+    switch (ex.kind) {
+      case 'weight': {
+        beat('Heaviest', (x) => x.weight);
+        const heaviest = out.length ? out[0].set : undefined;
+        for (const wt of [...new Set(sets.map((a) => a.x.weight).filter((v): v is number => !!v))]) {
+          const atW = sets.filter((a) => a.x.weight === wt);
+          const top = atW.reduce((m, a) => ((a.x.reps ?? 0) > (m.x.reps ?? 0) ? a : m));
+          const prev = past.filter((x) => x.weight === wt).map((x) => x.reps ?? 0);
+          if (top.i !== heaviest && prev.length && (top.x.reps ?? 0) > Math.max(...prev)) out.push({ set: top.i, label: `Most reps at ${wt} ${s.unit}` });
+        }
+        const volume = (l: SetEntry[]) => l.reduce((t, x) => t + (x.weight ?? 0) * (x.reps ?? 0), 0);
+        const v = volume(sets.map((a) => a.x));
+        if (v > 0 && earlier.every((l) => v > volume(l))) out.push({ label: 'Most volume' });
+        break;
+      }
+      case 'reps':
+        beat('Most reps', (x) => x.reps);
+        break;
+      case 'time':
+        beat('Longest', (x) => x.seconds);
+        break;
+      case 'cardio':
+        beat('Farthest', (x) => x.distance);
+        beat('Longest', (x) => x.seconds);
+        beat('Fastest pace', paceOf, true);
+        break;
+    }
+    return out;
+  });
+}
+
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const h = Math.floor(s / 3600);
@@ -314,8 +412,8 @@ export function clock(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-/** A set in a few characters, e.g. "5 × 185", "12", "1:30", "3.1 mi · 28:40". */
-export function setText(x: SetEntry, kind: Kind, unit: 'lb' | 'kg'): string {
+/** A set in a few characters, e.g. "5 × 185", "12", "1:30", "3.1 mi · 28:40" (with pace, "· 9:15 /mi"). */
+export function setText(x: SetEntry, kind: Kind, unit: 'lb' | 'kg', withPace = false): string {
   const dist = unit === 'lb' ? 'mi' : 'km';
   switch (kind) {
     case 'weight':
@@ -325,7 +423,7 @@ export function setText(x: SetEntry, kind: Kind, unit: 'lb' | 'kg'): string {
     case 'time':
       return clock(x.seconds ?? 0);
     case 'cardio':
-      return [x.distance ? `${x.distance} ${dist}` : '', x.seconds ? clock(x.seconds) : ''].filter(Boolean).join(' · ') || '—';
+      return [x.distance ? `${x.distance} ${dist}` : '', x.seconds ? clock(x.seconds) : '', withPace && paceOf(x) ? `${clock(paceOf(x)!)} /${dist}` : ''].filter(Boolean).join(' · ') || '—';
   }
 }
 

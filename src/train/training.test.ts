@@ -3,6 +3,9 @@ import { parseTime } from './Workout';
 import {
   DEFAULT_SETTINGS,
   finishWorkout,
+  logWorkout,
+  moveToDay,
+  personalBests,
   prefill,
   records,
   setScore,
@@ -92,5 +95,33 @@ describe('training', () => {
     expect(parseTime('1:02:00')).toBe(3720);
     expect(parseTime('')).toBeUndefined();
     expect(parseTime('x')).toBeUndefined();
+  });
+  it('logs a workout afterwards: filled-in sets count, and its length is the time of its sets', () => {
+    const r = logWorkout(new Date('2026-12-15T09:00:00'));
+    r.entries = [{ exerciseId: 'run', sets: [{ distance: 3.1, seconds: 1680, done: false }, { done: false }] }];
+    const moved = moveToDay(r, '2026-12-13');
+    const done = finishWorkout(moved);
+    expect(done.day).toBe('2026-12-13');
+    expect(new Date(done.startedAt).getDate()).toBe(13);
+    expect((Date.parse(done.endedAt) - Date.parse(done.startedAt)) / 1000).toBe(1680);
+    expect(done.entries[0].sets).toEqual([{ distance: 3.1, seconds: 1680, done: true }]);
+    expect(finishWorkout({ ...moved, seconds: 3600 }).endedAt).toBe(new Date(Date.parse(moved.startedAt) + 3600000).toISOString());
+  });
+
+  it('finds personal bests against earlier workouts', () => {
+    const log = [
+      w('a', '2026-12-01', [{ exerciseId: 'bench-press', sets: [{ reps: 5, weight: 185, done: true }, { reps: 5, weight: 185, done: true }] }]),
+      w('b', '2026-12-03', [{ exerciseId: 'run', sets: [{ distance: 3, seconds: 1800, done: true }] }]),
+    ];
+    const next = w('c', '2026-12-05', [
+      { exerciseId: 'bench-press', sets: [{ reps: 7, weight: 185, done: true }, { reps: 3, weight: 195, done: true }, { reps: 5, weight: 185, done: true }] },
+      { exerciseId: 'run', sets: [{ distance: 3, seconds: 1700, done: true }] },
+      { exerciseId: 'dip', sets: [{ reps: 10, done: true }] },
+    ]);
+    const bests = personalBests([...log, next], next, DEFAULT_SETTINGS);
+    expect(bests[0]).toEqual([{ set: 1, label: 'Heaviest' }, { set: 0, label: 'Most reps at 185 lb' }, { label: 'Most volume' }]);
+    expect(bests[1]).toEqual([{ set: 0, label: 'Fastest pace' }]);
+    expect(bests[2]).toEqual([]); // first time: nothing to beat
+    expect(personalBests([...log, next], log[0], DEFAULT_SETTINGS)[0]).toEqual([]);
   });
 });

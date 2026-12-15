@@ -189,3 +189,18 @@
 .picker-item { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
 .picker-pic { width: 76px; height: 57px; }
 .exview-pic { width: 60%; max-width: 240px; height: auto; margin: 4px auto 14px; }
+
+/* ---- Logging a workout afterwards; pace; personal bests ---- */
+.wk-when { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 4px 0 14px; }
+.wk-when-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-variant: small-caps; letter-spacing: 0.06em; }
+.wk-when-field input { font: inherit; font-size: 17px; color: var(--ink); padding: 6px 8px; border: 1px solid var(--line); background: var(--surface); font-variant: normal; letter-spacing: 0; }
+.wk-when-field .wk-in { width: 110px; }
+.kind-cardio .wk-row { grid-template-columns: 30px minmax(0, 1fr) 56px 66px 62px 40px; gap: 6px; }
+.wk.logging .kind-weight .wk-row { grid-template-columns: 34px 1fr 64px 72px; }
+.wk.logging .kind-cardio .wk-row { grid-template-columns: 30px minmax(0, 1fr) 56px 66px 62px; }
+.wk.logging .kind-reps .wk-row, .wk.logging .kind-time .wk-row { grid-template-columns: 34px 1fr 88px; }
+.wk-last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-marks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 6px; }
+.pb { color: var(--accent); font-size: 14px; font-variant: small-caps; letter-spacing: 0.04em; }
+.pb-star { color: var(--accent); }
+.wview-sets li.is-pb { color: var(--accent); }
