@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTime } from './Workout';
+import { parseTime, partsTime, timeParts } from './Workout';
 import {
   DEFAULT_SETTINGS,
   finishWorkout,
@@ -95,6 +95,17 @@ describe('training', () => {
     expect(parseTime('1:02:00')).toBe(3720);
     expect(parseTime('')).toBeUndefined();
     expect(parseTime('x')).toBeUndefined();
+  });
+
+  it('splits times into hour, minute and second boxes and back', () => {
+    expect(timeParts(1680, true)).toEqual(['', '28', '00']);
+    expect(timeParts(3725, true)).toEqual(['1', '02', '05']);
+    expect(timeParts(3725, false)).toEqual(['', '62', '05']);
+    expect(timeParts(undefined, true)).toEqual(['', '', '']);
+    expect(partsTime(['', '28', '30'])).toBe(1710);
+    expect(partsTime(['', '9', ''])).toBe(540);
+    expect(partsTime(['1', '', ''])).toBe(3600);
+    expect(partsTime(['', '', ''])).toBeUndefined();
   });
   it('logs a workout afterwards: filled-in sets count, and its length is the time of its sets', () => {
     const r = logWorkout(new Date('2026-12-15T09:00:00'));

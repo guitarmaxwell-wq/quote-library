@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { dayOf } from '../journal/days';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { strike } from '../spirit/bell';
@@ -98,7 +98,7 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
           {r.logged && (
             <label className="wk-when-field">
               <span>Total time</span>
-              <TimeInput label="Total time" seconds={r.seconds} placeholder={loggedSeconds({ ...r, seconds: undefined }) ? clock(loggedSeconds({ ...r, seconds: undefined })!) : 'h:mm:ss'} onChange={(v) => onChange({ ...r, seconds: v })} />
+              <TimeInput label="Total time" hours seconds={r.seconds} hint={loggedSeconds({ ...r, seconds: undefined })} onChange={(v) => onChange({ ...r, seconds: v })} />
             </label>
           )}
         </div>
@@ -228,28 +228,28 @@ function ActivityFields({ set, kind, unit, last, onChange }: { set: SetEntry; ki
   const dist = unit === 'lb' ? 'mi' : 'km';
   return (
     <div className="act">
-      <div className={kind === 'cardio' ? 'act-fields three' : 'act-fields'}>
+      <div className="act-fields">
         {kind === 'cardio' && (
-          <label className="act-field">
-            <span>Distance</span>
-            <span className="act-box">
+          <div className="act-field">
+            <span className="act-label">Distance</span>
+            <span className="act-box act-dist">
               <NumInput label="Distance" value={set.distance} decimal onChange={(v) => onChange({ ...set, distance: v })} />
               <span className="act-unit">{dist}</span>
             </span>
-          </label>
+          </div>
         )}
-        <label className="act-field">
-          <span>Time</span>
-          <TimeInput label="Time" seconds={set.seconds} placeholder="h:mm:ss" onChange={(v) => onChange({ ...set, seconds: v })} />
-        </label>
+        <div className="act-field">
+          <span className="act-label">Time</span>
+          <TimeInput label="Time" hours seconds={set.seconds} onChange={(v) => onChange({ ...set, seconds: v })} />
+        </div>
         {kind === 'cardio' && (
-          <label className="act-field">
-            <span>Pace</span>
+          <div className="act-field">
+            <span className="act-label">Pace</span>
             <span className="act-box">
               <TimeInput label="Pace" seconds={paceOf(set)} onChange={(p) => onChange(withPace(set, p))} />
               <span className="act-unit">/{dist}</span>
             </span>
-          </label>
+          </div>
         )}
       </div>
       {last && <p className="act-last">Last time: {last}</p>}
@@ -398,25 +398,66 @@ export function parseTime(s: string): number | undefined {
   return Math.round(parts.reduce((t, p) => t * 60 + p, 0));
 }
 
-function TimeInput({ label, seconds, placeholder = 'm:ss', onChange }: { label: string; seconds?: number; placeholder?: string; onChange: (v?: number) => void }) {
-  const [text, setText] = useState(seconds === undefined ? '' : clock(seconds));
+/** A time split into hours (optional), minutes and seconds, as boxes for the parts. */
+export function timeParts(seconds: number | undefined, hours: boolean): [string, string, string] {
+  if (seconds === undefined) return ['', '', ''];
+  const s = Math.max(0, Math.round(seconds));
+  const h = hours ? Math.floor(s / 3600) : 0;
+  const m = Math.floor((s - h * 3600) / 60);
+  return [h ? String(h) : '', h ? String(m).padStart(2, '0') : String(m), String(s % 60).padStart(2, '0')];
+}
+
+/** The time the boxes add up to; none while they're all empty. */
+export function partsTime(p: string[]): number | undefined {
+  if (p.every((x) => !x.trim())) return undefined;
+  return Number(p[0] || 0) * 3600 + Number(p[1] || 0) * 60 + Number(p[2] || 0);
+}
+
+/**
+ * A time as separate number boxes (hours, minutes, seconds), since a phone's number pad has no colon.
+ * Two digits of minutes move on to the seconds (one of hours, on to the minutes).
+ */
+function TimeInput({ label, seconds, hours = false, hint, onChange }: { label: string; seconds?: number; hours?: boolean; hint?: number; onChange: (v?: number) => void }) {
+  const [parts, setParts] = useState(() => timeParts(seconds, hours));
+  const boxes = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
   useEffect(() => {
-    if (parseTime(text) !== seconds) setText(seconds === undefined ? '' : clock(seconds));
+    if (partsTime(parts) !== seconds) setParts(timeParts(seconds, hours));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds]);
-  return (
+  const ghost = timeParts(hint, hours);
+  const names = ['hours', 'minutes', 'seconds'];
+  const box = (i: number, max: number, unit: string) => (
     <input
-      className="wk-in"
-      inputMode="decimal"
-      placeholder={placeholder}
-      aria-label={label}
-      value={text}
+      ref={boxes[i]}
+      className="wk-in dur-in"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      aria-label={`${label} ${names[i]}`}
+      placeholder={hint ? ghost[i] || '0' : unit}
+      value={parts[i]}
       onFocus={(e) => e.target.select()}
       onChange={(e) => {
-        setText(e.target.value);
-        onChange(parseTime(e.target.value));
+        const v = e.target.value.replace(/\D/g, '').slice(0, max);
+        const next = [...parts] as [string, string, string];
+        next[i] = v;
+        setParts(next);
+        onChange(partsTime(next));
+        if (v.length === max && i < 2) boxes[i + 1].current?.focus();
       }}
     />
+  );
+  return (
+    <span className="dur" role="group" aria-label={label}>
+      {hours && (
+        <>
+          {box(0, 1, 'h')}
+          <span className="dur-sep">:</span>
+        </>
+      )}
+      {box(1, 2, 'min')}
+      <span className="dur-sep">:</span>
+      {box(2, 2, 'sec')}
+    </span>
   );
 }
 
