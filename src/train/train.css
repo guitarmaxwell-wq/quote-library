@@ -230,3 +230,8 @@
 
 /* The last session runs the full width under the name. */
 .prog-meta { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Week: just the days; settings on a page of their own ---- */
+.gw-settings-link { margin-left: auto; color: var(--muted); font-size: 14px; font-variant: small-caps; letter-spacing: 0.06em; text-decoration: none; }
+.gw-settings-link:hover { color: var(--accent); }
+.tsettings .gw-settings { display: grid; gap: 18px; margin-top: 12px; }

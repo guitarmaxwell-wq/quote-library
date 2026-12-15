@@ -5,7 +5,7 @@ import { dayOf, isDay, longDate } from '../journal/days';
 import { navigate, useHashRoute } from '../lib/router';
 import { supabase, useSession } from '../lib/supabase';
 import { THEME_LABELS, useTheme } from '../lib/theme';
-import { GymWeek } from './Gym';
+import { GymWeek, TrainSettings } from './Gym';
 import { ExerciseView, ProgressList } from './Progress';
 import { useRunning, useTraining } from './store';
 import {
@@ -86,11 +86,13 @@ function Log({ userId }: { userId: string | null }) {
     tab = 'week';
     const d = route.slice(6);
     page = (
-      <GymWeek
-        start={isDay(d) ? weekStart(d) : weekStart(dayOf())}
-        workouts={workouts}
+      <GymWeek start={isDay(d) ? weekStart(d) : weekStart(dayOf())} workouts={workouts} settings={settings} />
+    );
+  } else if (route.startsWith('/settings')) {
+    tab = 'week';
+    page = (
+      <TrainSettings
         settings={settings}
-        onPlan={(start, stations) => saveSettings((s) => ({ plans: { ...s.plans, [start]: stations } }))}
         onGoal={(n) => saveSettings({ weeklyGoal: n })}
         onUnit={(u) => saveSettings({ unit: u })}
         onRest={(n) => saveSettings({ restSeconds: n })}

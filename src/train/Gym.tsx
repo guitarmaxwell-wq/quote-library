@@ -1,27 +1,19 @@
 import { addDays, dateOf, dayOf } from '../journal/days';
 import { navigate } from '../lib/router';
-import { pictureArt } from './pictures';
-import { TYPES, clock, inWeek, minutesOf, streak, typesUsed, weekDays, weekStart, workoutTitle, type TrainingSettings, type Workout } from './training';
+import { clock, inWeek, minutesOf, streak, weekDays, weekStart, workoutTitle, type TrainingSettings, type Workout } from './training';
 
 interface Props {
   start: string;
   workouts: Workout[];
   settings: TrainingSettings;
-  onPlan: (start: string, stations: string[]) => void;
-  onGoal: (n: number) => void;
-  onUnit: (u: 'lb' | 'kg') => void;
-  onRest: (seconds: number) => void;
 }
 
 const fmt = (day: string, opts: Intl.DateTimeFormatOptions) => dateOf(day).toLocaleDateString('en-US', opts);
 
-/** One week: the kinds of workout I mean to do, ticked off as I do them, and the days I trained. */
-export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onRest }: Props) {
+/** One week: the goal, and what I did each day. */
+export function GymWeek({ start, workouts, settings }: Props) {
   const thisWeek = weekStart(dayOf());
   const week = inWeek(workouts, start);
-  const used = typesUsed(week, settings);
-  const plan = settings.plans[start] ?? [];
-  const editable = start >= thisWeek;
   const goal = settings.weeklyGoal;
   const run = streak(workouts, goal);
   const go = (s: string) => location.replace(`#/week/${s}`);
@@ -48,33 +40,9 @@ export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onR
           {week.length} of {goal}
         </span>
         {run > 1 && <span className="gw-streak">{run} weeks running</span>}
-      </div>
-
-      <div className="gym" role="group" aria-label="This week's workouts">
-        {TYPES.map((s) => {
-          const planned = plan.includes(s.id);
-          const done = used.has(s.id);
-          const state = done ? 'done' : planned ? 'planned' : 'idle';
-          return (
-            <button
-              key={s.id}
-              className={`station ${state}`}
-              role="checkbox"
-              aria-checked={done ? true : planned ? 'mixed' : false}
-              aria-label={`${s.name}${done ? ', done' : planned ? ', planned' : ''}`}
-              disabled={!editable}
-              onClick={() => onPlan(start, planned ? plan.filter((x) => x !== s.id) : [...plan, s.id])}
-            >
-              <svg viewBox="0 0 120 90" className="station-art" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                {pictureArt(s.picture)}
-              </svg>
-              <span className="station-foot">
-                {(planned || done) && <span className="station-box" aria-hidden>{done ? '✓' : ''}</span>}
-                <span className="station-name">{s.name}</span>
-              </span>
-            </button>
-          );
-        })}
+        <a className="gw-settings-link" href="#/settings">
+          Settings
+        </a>
       </div>
 
       <ol className="gw-days">
@@ -97,6 +65,29 @@ export function GymWeek({ start, workouts, settings, onPlan, onGoal, onUnit, onR
         })}
       </ol>
 
+    </div>
+  );
+}
+
+/** Settings for the log: the weekly goal, the rest between sets, and pounds or kilograms. */
+export function TrainSettings({
+  settings,
+  onGoal,
+  onUnit,
+  onRest,
+}: {
+  settings: TrainingSettings;
+  onGoal: (n: number) => void;
+  onUnit: (u: 'lb' | 'kg') => void;
+  onRest: (seconds: number) => void;
+}) {
+  const goal = settings.weeklyGoal;
+  return (
+    <div className="tsettings">
+      <button className="link back" onClick={() => history.back()}>
+        ‹ Back
+      </button>
+      <h1 className="page-title">Settings</h1>
       <div className="gw-settings">
         <span className="gw-setting">
           Goal
