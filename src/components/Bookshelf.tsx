@@ -220,7 +220,8 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
             const b = byId.get(id)!;
             const n = perBook.get(b.id) ?? 0;
             const [main, second] = colorsOf(b);
-            const cls = ['spine', pulling === b.id && 'pulling', dragging === b.id && 'dragging', settled === b.id && 'settled'].filter(Boolean).join(' ');
+            const slim = spineWidth(b.pageCount) < 44;
+            const cls = ['spine', slim && 'slim', pulling === b.id && 'pulling', dragging === b.id && 'dragging', settled === b.id && 'settled'].filter(Boolean).join(' ');
             return (
               <button
                 key={b.id}
@@ -247,12 +248,12 @@ export function Bookshelf({ books, perBook, onReorder }: Props) {
                 {b.coverUrl && <span className="spine-art" style={{ backgroundImage: `url("${b.coverUrl}")` }} />}
                 <span className="spine-title">
                   {/* Laid out as ordinary text, then turned on its side, so it reads like a spine everywhere. */}
-                  <span className="spine-title-text" style={{ width: spineHeight(b.title) - 50 }}>
+                  <span className="spine-title-text" style={{ width: spineHeight(b.title) - 60 }}>
                     <span className="spine-words">{shortTitle(b.title)}</span>
                     {surname(b.author) && <span className="spine-byline">{surname(b.author)}</span>}
                   </span>
                 </span>
-                <span className="spine-foot">{publisherOf(b.title)}</span>
+                {!slim && <span className="spine-foot">{publisherOf(b.title)}</span>}
               </button>
             );
           })}

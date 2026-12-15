@@ -518,6 +518,10 @@ code { font: 0.85em var(--mono); padding: 0 2px; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   overflow: hidden; overflow-wrap: anywhere;
 }
+/* Thin spines (short books): a size smaller, and no publisher at the foot. */
+.spine.slim .spine-words { font-size: 12px; }
+.spine.slim .spine-byline { font-size: 11px; }
+.spine.slim .spine-title { margin-bottom: 26px; }
 .spine-byline { flex: none; font-size: 12px; font-variant: small-caps; letter-spacing: 0.06em; white-space: nowrap; opacity: 0.9; }
 /* The publisher at the foot, where a real spine has its colophon. */
 .spine-foot {
