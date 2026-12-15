@@ -204,3 +204,13 @@
 .pb { color: var(--accent); font-size: 14px; font-variant: small-caps; letter-spacing: 0.04em; }
 .pb-star { color: var(--accent); }
 .wview-sets li.is-pb { color: var(--accent); }
+
+/* ---- Activities: one effort, not sets ---- */
+.act { margin: 6px 0 4px; }
+.act-fields { display: grid; grid-template-columns: minmax(0, 140px); gap: 12px; }
+.act-fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.act-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-variant: small-caps; letter-spacing: 0.06em; }
+.act-box { display: flex; align-items: center; gap: 4px; }
+.act-unit { font-size: 14px; color: var(--muted); font-variant: normal; letter-spacing: 0; white-space: nowrap; }
+.act-field .wk-in { font-size: 20px !important; padding: 9px 6px; color: var(--ink); }
+.act-last { margin: 8px 0 0; color: var(--muted); font-size: 15px; }

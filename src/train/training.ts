@@ -171,6 +171,11 @@ export interface Running {
 }
 
 export const allExercises = (s: TrainingSettings) => [...EXERCISES, ...s.exercises];
+
+/** Timed activities done in one go rather than in sets. */
+const ACTIVITIES = new Set(['sport', 'climbing', 'yoga', 'stretching']);
+/** Done in one go (a run, a ride, a game) rather than in sets: distance and time, or just time. */
+export const isActivity = (e: Exercise) => e.kind === 'cardio' || ACTIVITIES.has(e.id) || (e.kind === 'time' && e.station === 'outdoors');
 export function exerciseOf(id: string, s: TrainingSettings): Exercise {
   return allExercises(s).find((e) => e.id === id) ?? { id, name: id, kind: 'weight', station: 'rack' };
 }
@@ -223,13 +228,16 @@ export function prefill(workouts: Workout[], exerciseId: string, count?: number)
   });
 }
 
+/** What a new entry for an exercise starts with: last time's sets, or for an activity, one blank to fill in. */
+export const newSets = (workouts: Workout[], ex: Exercise, count?: number): SetEntry[] => (isActivity(ex) ? [{ done: false }] : prefill(workouts, ex.id, count));
+
 /** Starts a workout, from a routine or empty. */
-export function startWorkout(workouts: Workout[], routine?: Routine, now = new Date()): Running {
+export function startWorkout(workouts: Workout[], routine?: Routine, s = DEFAULT_SETTINGS, now = new Date()): Running {
   return {
     id: crypto.randomUUID(),
     startedAt: now.toISOString(),
     name: routine?.name ?? '',
-    entries: (routine?.items ?? []).map((it) => ({ exerciseId: it.exerciseId, sets: prefill(workouts, it.exerciseId, it.sets) })),
+    entries: (routine?.items ?? []).map((it) => ({ exerciseId: it.exerciseId, sets: newSets(workouts, exerciseOf(it.exerciseId, s), it.sets) })),
   };
 }
 
@@ -259,7 +267,10 @@ export function moveToDay(r: Running, day: string): Running {
 /** Finishes a workout: only sets that count are kept, and exercises with none are dropped. */
 export function finishWorkout(r: Running, now = new Date()): Workout {
   const keep = (x: SetEntry) => (r.logged ? filledIn(x) : x.done);
-  const endedAt = r.logged ? new Date(Date.parse(r.startedAt) + (loggedSeconds(r) ?? 0) * 1000).toISOString() : (r.endedAt ?? now.toISOString());
+  // A logged workout lasts as long as it says; one done live, by the clock, but never less than the time of what's in it.
+  const timed = setsThatCount(r).reduce((t, x) => t + (x.seconds ?? 0), 0);
+  const end = r.logged ? Date.parse(r.startedAt) + (loggedSeconds(r) ?? 0) * 1000 : Math.max(Date.parse(r.endedAt ?? now.toISOString()), Date.parse(r.startedAt) + timed * 1000);
+  const endedAt = new Date(end).toISOString();
   return {
     id: r.id,
     day: r.day ?? dayOf(new Date(r.startedAt)),
@@ -337,6 +348,14 @@ export function records(workouts: Workout[], exercise: Exercise): { label: strin
 
 /** Seconds per mile (or kilometre), from distance and time. */
 export const paceOf = (x: SetEntry) => (x.distance && x.seconds ? Math.round(x.seconds / x.distance) : undefined);
+
+/** A pace typed in: it sets the time for the distance, or with no distance yet, the distance for the time. */
+export function withPace(x: SetEntry, pace?: number): SetEntry {
+  if (!pace) return x;
+  if (x.distance) return { ...x, seconds: Math.round(pace * x.distance) };
+  if (x.seconds) return { ...x, distance: Math.round((x.seconds / pace) * 100) / 100 };
+  return x;
+}
 
 /** A personal best: which set set it (none for a whole exercise, like most volume) and what kind. */
 export interface Best {

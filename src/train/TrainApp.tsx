@@ -12,6 +12,7 @@ import {
   exerciseOf,
   finishWorkout,
   inWeek,
+  isActivity,
   logWorkout,
   minutesOf,
   personalBests,
@@ -139,7 +140,7 @@ function Log({ userId }: { userId: string | null }) {
             onNewExercise={(e) => saveSettings((s) => ({ exercises: [...s.exercises, e] }))}
           />
         ) : (
-          <Today workouts={workouts} settings={settings} onStart={(r) => setRunning(startWorkout(workouts, r))} onLog={() => setRunning(logWorkout())} />
+          <Today workouts={workouts} settings={settings} onStart={(r) => setRunning(startWorkout(workouts, r, settings))} onLog={() => setRunning(logWorkout())} />
         )}
       </>
     );
@@ -338,7 +339,7 @@ function RoutineView({
         {r.items.map((it, i) => (
           <li key={i}>
             <span className="rview-ex">{exerciseOf(it.exerciseId, settings).name}</span>
-            <span className="rview-sets">
+            {isActivity(exerciseOf(it.exerciseId, settings)) ? <span className="rview-sets" /> : <span className="rview-sets">
               <button className="chip" aria-label="One set fewer" disabled={it.sets <= 1} onClick={() => setItems(r.items.map((x, k) => (k === i ? { ...x, sets: x.sets - 1 } : x)))}>
                 −
               </button>
@@ -346,7 +347,7 @@ function RoutineView({
               <button className="chip" aria-label="One set more" onClick={() => setItems(r.items.map((x, k) => (k === i ? { ...x, sets: x.sets + 1 } : x)))}>
                 +
               </button>
-            </span>
+            </span>}
             <span className="rview-move">
               <button className="link" aria-label="Move up" disabled={i === 0} onClick={() => setItems(swap(r.items, i, i - 1))}>
                 ↑

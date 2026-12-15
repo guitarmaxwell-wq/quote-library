@@ -9,15 +9,18 @@ import {
   clock,
   exerciseOf,
   filledIn,
+  isActivity,
   lastSets,
   loggedSeconds,
   moveToDay,
+  newSets,
   paceOf,
   personalBests,
   prefill,
   setText,
   setsThatCount,
   stationName,
+  withPace,
   type Exercise,
   type Kind,
   type Running,
@@ -121,6 +124,20 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
                 ×
               </button>
             </header>
+            {isActivity(ex) ? (
+              <>
+                <ActivityFields
+                  set={e.sets[0] ?? { done: false }}
+                  kind={ex.kind}
+                  unit={settings.unit}
+                  last={last[0] ? setText(last[0], ex.kind, settings.unit, true) : ''}
+                  // An activity counts once it has a number in it; there's nothing to tick off.
+                  onChange={(next) => setEntry(i, [{ ...next, done: filledIn(next) }], r.rest)}
+                />
+                <BestMarks bests={bests[i] ?? []} />
+              </>
+            ) : (
+            <>
             <div className={`wk-sets kind-${ex.kind}`}>
               <div className="wk-row wk-labels">
                 <span>Set</span>
@@ -164,6 +181,8 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
             >
               + Set
             </button>
+            </>
+            )}
           </section>
         );
       })}
@@ -172,12 +191,12 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
         <ExercisePicker
           settings={settings}
           onPick={(ex) => {
-            onChange({ ...r, entries: [...r.entries, { exerciseId: ex.id, sets: prefill(workouts, ex.id) }] });
+            onChange({ ...r, entries: [...r.entries, { exerciseId: ex.id, sets: newSets(workouts, ex) }] });
             setPicking(false);
           }}
           onNew={(ex) => {
             onNewExercise(ex);
-            onChange({ ...r, entries: [...r.entries, { exerciseId: ex.id, sets: prefill(workouts, ex.id) }] });
+            onChange({ ...r, entries: [...r.entries, { exerciseId: ex.id, sets: newSets(workouts, ex) }] });
             setPicking(false);
           }}
           onClose={r.entries.length ? () => setPicking(false) : undefined}
@@ -200,6 +219,40 @@ export function WorkoutEditor({ running: r, workouts, settings, onChange, onFini
           onConfirm={() => (stopDing(), onDiscard())}
         />
       </div>
+    </div>
+  );
+}
+
+/** A run, a ride, a game: one effort, so distance, time and pace (or just time) rather than sets. */
+function ActivityFields({ set, kind, unit, last, onChange }: { set: SetEntry; kind: Kind; unit: 'lb' | 'kg'; last: string; onChange: (s: SetEntry) => void }) {
+  const dist = unit === 'lb' ? 'mi' : 'km';
+  return (
+    <div className="act">
+      <div className={kind === 'cardio' ? 'act-fields three' : 'act-fields'}>
+        {kind === 'cardio' && (
+          <label className="act-field">
+            <span>Distance</span>
+            <span className="act-box">
+              <NumInput label="Distance" value={set.distance} decimal onChange={(v) => onChange({ ...set, distance: v })} />
+              <span className="act-unit">{dist}</span>
+            </span>
+          </label>
+        )}
+        <label className="act-field">
+          <span>Time</span>
+          <TimeInput label="Time" seconds={set.seconds} placeholder="h:mm:ss" onChange={(v) => onChange({ ...set, seconds: v })} />
+        </label>
+        {kind === 'cardio' && (
+          <label className="act-field">
+            <span>Pace</span>
+            <span className="act-box">
+              <TimeInput label="Pace" seconds={paceOf(set)} onChange={(p) => onChange(withPace(set, p))} />
+              <span className="act-unit">/{dist}</span>
+            </span>
+          </label>
+        )}
+      </div>
+      {last && <p className="act-last">Last time: {last}</p>}
     </div>
   );
 }
@@ -300,12 +353,7 @@ function SetRow({ n, set, kind, last, check, onChange, onRemove }: RowProps) {
           <TimeInput
             label={`Set ${n} pace`}
             seconds={paceOf(set)}
-            onChange={(p) => {
-              // A pace sets the time for the distance (or the distance for the time).
-              if (!p) return;
-              if (set.distance) onChange({ ...set, seconds: Math.round(p * set.distance) });
-              else if (set.seconds) onChange({ ...set, distance: Math.round((set.seconds / p) * 100) / 100 });
-            }}
+            onChange={(p) => onChange(withPace(set, p))}
           />
         </>
       )}
