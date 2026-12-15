@@ -227,3 +227,6 @@
 .act-label { width: 72px; flex: none; }
 .act-dist .wk-in { width: 5em; }
 .dur .dur-in { font-variant: normal; letter-spacing: 0; }
+
+/* The last session runs the full width under the name. */
+.prog-meta { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

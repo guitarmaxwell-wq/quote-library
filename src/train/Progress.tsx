@@ -1,15 +1,24 @@
 import { dateOf, longDate } from '../journal/days';
 import { ExercisePicture } from './pictures';
 import { navigate } from '../lib/router';
-import { SCORE_LABEL, clock, exerciseOf, history, records, setScore, setText, stationName, type Kind, type TrainingSettings, type Workout } from './training';
+import { SCORE_LABEL, clock, exerciseOf, history, isActivity, records, setScore, setText, stationName, type Exercise, type Kind, type SetEntry, type TrainingSettings, type Workout } from './training';
 
 const short = (day: string) => dateOf(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 function scoreText(v: number, kind: Kind, unit: 'lb' | 'kg') {
   if (kind === 'weight') return `${v} ${unit}`;
   if (kind === 'time') return clock(v);
-  if (kind === 'cardio') return `${Math.round(v * 10) / 10}`;
-  return String(v);
+  if (kind === 'cardio') return `${Math.round(v * 10) / 10} ${unit === 'lb' ? 'mi' : 'km'}`;
+  return `${v} ${v === 1 ? 'rep' : 'reps'}`;
+}
+
+/** The last session in a few words: a run's distance, time and pace; for sets, how many and the best. */
+function lastText(sets: SetEntry[], ex: Exercise, unit: 'lb' | 'kg') {
+  if (!sets.length) return '';
+  if (isActivity(ex)) return setText(sets[0], ex.kind, unit, true);
+  const top = sets.reduce((a, b) => (setScore(b, ex.kind) > setScore(a, ex.kind) ? b : a));
+  const best = setText(top, ex.kind, unit) + (ex.kind === 'weight' && top.weight ? ` ${unit}` : ex.kind === 'reps' ? ' reps' : '');
+  return sets.length === 1 ? best : `${sets.length} sets, best ${best}`;
 }
 
 /** Every exercise I've done, most recent first, with where it stands. */
@@ -30,7 +39,7 @@ export function ProgressList({ workouts, settings }: { workouts: Workout[]; sett
               <Spark values={h.map((x) => x.score)} />
               <span className="prog-best">{top > 0 ? scoreText(top, ex.kind, settings.unit) : ''}</span>
               <span className="prog-meta">
-                {stationName(ex.station)} · {h.length}× · last {short(day)}
+                {short(day)} · {lastText(h[h.length - 1]?.sets ?? [], ex, settings.unit)}
               </span>
             </button>
           </li>
