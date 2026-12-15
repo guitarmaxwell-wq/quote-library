@@ -13,6 +13,12 @@ export interface MergeResult {
   inserts: Quote[];
   updates: QuoteUpdate[];
   unchanged: number;
+  /**
+   * Older quotes now wholly inside a longer highlight (two cut-off highlights redone as one):
+   * removed, with their favourite, notes, folders and ideas moved to the quote that holds them.
+   * Only present when there are any; their changes are among `updates`.
+   */
+  combined?: number;
   /** Existing books that get a cover from this import (only present when there are any). */
   coverUpdates?: { id: string; coverUrl: string }[];
 }
@@ -41,6 +47,27 @@ export function extendsText(prev: string, next: string): boolean {
   const a = normalizeText(prev);
   const b = normalizeText(next);
   return !!a && b.length > a.length && b.includes(a);
+}
+
+/** What a quote takes on from an older piece of it that is being folded in. */
+function carry(into: Quote, from: Quote): Partial<Quote> {
+  const c: Partial<Quote> = {};
+  if (from.favorite && !into.favorite) c.favorite = true;
+  if (from.notes.length) c.notes = [...into.notes, ...from.notes].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (from.personalNote && from.personalNote !== into.personalNote)
+    c.personalNote = into.personalNote ? `${into.personalNote}\n\n${from.personalNote}` : from.personalNote;
+  const union = (a: string[], b: string[]) => [...a, ...b.filter((x) => !a.includes(x))];
+  if (from.folderIds.some((x) => !into.folderIds.includes(x))) c.folderIds = union(into.folderIds, from.folderIds);
+  if (from.ideaIds.some((x) => !into.ideaIds.includes(x))) c.ideaIds = union(into.ideaIds, from.ideaIds);
+  if (!into.title && from.title) {
+    c.title = from.title;
+    c.titleEdited = from.titleEdited;
+  }
+  if (from.subjects.some((x) => !into.subjects.includes(x))) {
+    c.subjects = union(into.subjects, from.subjects);
+    c.subjectsEdited = into.subjectsEdited || from.subjectsEdited;
+  }
+  return c;
 }
 
 /** What should change on an existing quote, given a newly parsed version of it. */
@@ -130,6 +157,8 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
   }
 
   const used = new Set<string>();
+  /** Each incoming highlight and the quote it became. */
+  const landed: { p: ParsedQuote; id: string }[] = [];
   const inserts: Quote[] = [];
   const updates: QuoteUpdate[] = [];
   let unchanged = 0;
@@ -166,17 +195,49 @@ export function mergeImport(existing: Library, parsed: ParseResult, opts: MergeO
         createdAt: now,
         updatedAt: now,
       });
+      landed.push({ p, id: inserts[inserts.length - 1].id });
       continue;
     }
 
     const match = pickBest(candidates, p);
     used.add(match.id);
+    landed.push({ p, id: match.id });
     const changes = diff(match, p);
     if (Object.keys(changes).length) updates.push({ id: match.id, changes: { ...changes, updatedAt: now } });
     else unchanged++;
   }
 
-  return coverUpdates.length ? { newBooks, inserts, updates, unchanged, coverUpdates } : { newBooks, inserts, updates, unchanged };
+  // Two cut-off highlights redone as one longer one: the longer one took the place of one of them;
+  // any other quote it now holds whole is folded into it rather than left behind as a fragment.
+  let combined = 0;
+  const byId = new Map(existing.quotes.map((q) => [q.id, q]));
+  for (const q of existing.quotes) {
+    if (used.has(q.id) || q.removed) continue;
+    const home = landed.find((l) => l.p.bookKey === q.sourceKey && extendsText(q.text, l.p.text));
+    if (!home) continue;
+    used.add(q.id);
+    combined++;
+    updates.push({ id: q.id, changes: { removed: true, updatedAt: now } });
+    const inserted = inserts.find((x) => x.id === home.id);
+    if (inserted) {
+      Object.assign(inserted, carry(inserted, q));
+      continue;
+    }
+    const prior = updates.find((u) => u.id === home.id);
+    const current = { ...byId.get(home.id)!, ...prior?.changes };
+    const moved = carry(current, q);
+    if (!Object.keys(moved).length) continue;
+    if (prior) Object.assign(prior.changes, moved);
+    else {
+      updates.push({ id: home.id, changes: { ...moved, updatedAt: now } });
+      unchanged--;
+    }
+  }
+
+  const result: MergeResult = { newBooks, inserts, updates, unchanged };
+  if (combined) result.combined = combined;
+  if (coverUpdates.length) result.coverUpdates = coverUpdates;
+  return result;
 }
 
 /** `hideBookIds`: new books unticked in the import preview. */

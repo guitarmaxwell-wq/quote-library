@@ -157,3 +157,49 @@ describe('re-importing a notebook page after fixing cut-off highlights', () => {
     expect(again.inserts).toHaveLength(0);
   });
 });
+
+describe('two cut-off highlights redone as one', () => {
+  const page = (rows: [number, string][]) =>
+    `<h3 class="kp-notebook-metadata">Notes from Underground</h3><p class="a-color-secondary kp-notebook-metadata">Fyodor Dostoevsky</p>
+     <div id="kp-notebook-annotations">` +
+    rows
+      .map(
+        ([loc, t]) =>
+          `<div class="a-row a-spacing-base"><input type="hidden" id="kp-annotation-location" value="${loc}"><span id="annotationHighlightHeader">Yellow highlight | Location: ${loc}</span><div class="a-row kp-notebook-highlight"><span id="highlight">${t}</span></div></div>`,
+      )
+      .join('') +
+    `</div>`;
+  const first = 'science itself will teach man that in fact he has neither will nor caprice, and that he himself is';
+  const second = 'Consequently, these laws of nature need only be discovered, and then man will no longer be answerable for his actions. Needless to say, all human actions will then be calculated according to these';
+  const whole =
+    'science itself will teach man that in fact he has neither will nor caprice, and that he himself is nothing but a sort of piano key. ' +
+    'Consequently, these laws of nature need only be discovered, and then man will no longer be answerable for his actions. Needless to say, all human actions will then be calculated according to these laws, mathematically.';
+  const opts = { now: '2026-12-15T00:00:00.000Z', newId: (() => { let i = 0; return () => `c${++i}`; })() };
+  const empty: Library = { books: [], quotes: [] };
+  const a = applyMerge(empty, mergeImport(empty, parseNotebookHtml(page([[610, first], [616, second]])), opts));
+  const [one, two] = a.quotes;
+  const note = { id: 'n1', text: 'the piano key', createdAt: '2026-12-01T00:00:00.000Z', struck: false };
+  const mine: Library = { ...a, quotes: a.quotes.map((q) => (q.id === two.id ? { ...q, favorite: true, notes: [note], folderIds: ['f1'] } : q)) };
+  const m = mergeImport(mine, parseNotebookHtml(page([[610, whole]])), opts);
+  const b = applyMerge(mine, m);
+
+  it('fills in one and folds the other into it', () => {
+    expect(m.inserts).toHaveLength(0);
+    expect(m.combined).toBe(1);
+    const shown = b.quotes.filter((q) => !q.removed);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatchObject({ id: one.id, text: whole });
+    expect(b.quotes.find((q) => q.id === two.id)?.removed).toBe(true);
+  });
+
+  it('moves the favourite, notes and folders of the folded quote onto the whole one', () => {
+    expect(b.quotes.find((q) => q.id === one.id)).toMatchObject({ favorite: true, notes: [note], folderIds: ['f1'] });
+  });
+
+  it('a second import of the same page changes nothing', () => {
+    const again = mergeImport(b, parseNotebookHtml(page([[610, whole]])), opts);
+    expect(again.updates).toHaveLength(0);
+    expect(again.inserts).toHaveLength(0);
+    expect(again.combined).toBeUndefined();
+  });
+});

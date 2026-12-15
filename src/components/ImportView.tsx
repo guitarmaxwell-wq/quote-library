@@ -201,7 +201,8 @@ function PreviewPanel({
       <h2>{p.fileName}</h2>
       <dl className="stats">
         <div><dt>New</dt><dd>{merge.inserts.length}</dd></div>
-        <div><dt>Updated</dt><dd>{merge.updates.length}</dd></div>
+        <div><dt>Updated</dt><dd>{merge.updates.length - (merge.combined ?? 0)}</dd></div>
+        {merge.combined ? <div><dt>Combined</dt><dd>{merge.combined}</dd></div> : null}
         <div><dt>Unchanged</dt><dd>{merge.unchanged}</dd></div>
         <div><dt>Skipped</dt><dd>{skippedTotal}</dd></div>
         <div><dt>Orphan notes</dt><dd>{parsed.orphanNotes.length}</dd></div>
